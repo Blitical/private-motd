@@ -1,0 +1,54 @@
+# ┌───────────────────────────────────────────────────────────────────────────┐
+# │ PrivateMOTD messages                                                      │
+# └───────────────────────────────────────────────────────────────────────────┘
+#
+# All text uses MiniMessage: https://docs.advntr.dev/minimessage/format.html
+# Legacy color codes also work, for compatibility: &a, &l, ... and hex colors as &#rrggbb.
+#
+# <prefix> works in every message. Other placeholders are listed next to the messages that have them.
+# A message you delete uses its built-in default, so this file keeps working after updates.
+# Write a message as a list to send several lines.
+
+prefix: "<dark_gray>[<gradient:#7f5af0:#2cb67d>PrivateMOTD</gradient>]</dark_gray> "
+
+command:
+  no_permission: "<prefix><red>You don't have permission to use this command."
+  # <label>: the command as typed, such as privatemotd
+  unknown: "<prefix><red>Unknown subcommand. Use <white>/<label> help</white> for a list."
+  # <label>, <usage>
+  usage: "<prefix><red>Usage: <white>/<label> <usage>"
+  help:
+    header: "<prefix><gray>Commands:"
+    # <label>, <usage>, <description>
+    entry: "<dark_gray> » </dark_gray><white>/<label> <usage></white> <dark_gray>-</dark_gray> <gray><description>"
+    descriptions:
+      help: "Show this list"
+      reload: "Reload every config file"
+      profile: "Show or switch the active profile"
+      profiles: "List every profile"
+      status: "Show what PrivateMOTD is doing"
+
+reload:
+  # <profile>
+  success: "<prefix><green>Reloaded the configuration. Active profile: <white><profile></white>."
+  failed: "<prefix><red>Could not reload the configuration, so the current one stays active. The console has the details."
+
+profile:
+  # <profile> in all of these
+  current: "<prefix><gray>Active profile: <white><profile></white>"
+  switched: "<prefix><green>Switched to the <white><profile></white> profile."
+  already_active: "<prefix><yellow>The <white><profile></white> profile is already active."
+  unknown: "<prefix><red>There is no profile named <white><profile></white>."
+  # <profiles>: the entries below, joined by list_separator
+  list: "<prefix><gray>Profiles: <profiles>"
+  list_entry: "<white><profile></white>"
+  list_active_entry: "<green><profile> (active)</green>"
+  list_separator: "<dark_gray>, </dark_gray>"
+
+status:
+  # <version>, <platform>
+  header: "<prefix><gray>PrivateMOTD <white><version></white> on <white><platform></white>"
+  # <profile>
+  profile: "<dark_gray> » </dark_gray><gray>Active profile: <white><profile></white>"
+  # <storage>
+  storage: "<dark_gray> » </dark_gray><gray>Storage: <white><storage></white>"

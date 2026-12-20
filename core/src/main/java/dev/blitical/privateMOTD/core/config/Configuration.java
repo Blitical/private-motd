@@ -1,6 +1,7 @@
 package dev.blitical.privateMOTD.core.config;
 
 import dev.blitical.privateMOTD.core.config.profile.Profile;
+import dev.blitical.privateMOTD.core.message.Messages;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -11,15 +12,18 @@ import java.util.Objects;
 import java.util.Set;
 
 /**
- * One fully loaded and validated snapshot: config.yml plus every resolved profile.
+ * One fully loaded and validated snapshot: config.yml, messages.yml and every resolved profile.
  */
 public final class Configuration {
 
     private final @NotNull PluginSettings settings;
+    private final @NotNull Messages messages;
     private final @NotNull Map<String, Profile> profiles;
 
-    Configuration(@NotNull PluginSettings settings, @NotNull Map<String, Profile> profiles) {
+    Configuration(@NotNull PluginSettings settings, @NotNull Messages messages,
+            @NotNull Map<String, Profile> profiles) {
         this.settings = Objects.requireNonNull(settings, "settings");
+        this.messages = Objects.requireNonNull(messages, "messages");
         this.profiles = Collections.unmodifiableMap(new LinkedHashMap<>(Objects.requireNonNull(profiles, "profiles")));
         if (!this.profiles.containsKey(settings.defaultProfile())) {
             throw new IllegalArgumentException("Missing default profile " + settings.defaultProfile());
@@ -28,6 +32,10 @@ public final class Configuration {
 
     public @NotNull PluginSettings settings() {
         return settings;
+    }
+
+    public @NotNull Messages messages() {
+        return messages;
     }
 
     public @Nullable Profile profile(@NotNull String name) {

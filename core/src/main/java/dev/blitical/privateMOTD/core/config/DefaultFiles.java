@@ -20,6 +20,7 @@ import java.util.List;
 final class DefaultFiles {
 
     static final String CONFIG_FILE = "config.yml";
+    static final String MESSAGES_FILE = "messages.yml";
     static final String PROFILES_DIRECTORY = "profiles";
     static final List<String> BUNDLED_PROFILES = Collections.unmodifiableList(Arrays.asList("default", "maintenance"));
 
@@ -29,16 +30,18 @@ final class DefaultFiles {
     }
 
     /**
-     * Installs config.yml if it is missing, and the bundled profiles only when the profiles folder itself is missing,
-     * so a profile the owner deleted on purpose is not recreated.
+     * Installs config.yml and messages.yml if they are missing, and the bundled profiles only when the profiles
+     * folder itself is missing, so a profile the owner deleted on purpose is not recreated.
      */
     static void installMissing(@NotNull Path dataFolder) throws ConfigException {
         try {
             Files.createDirectories(dataFolder);
 
-            Path config = dataFolder.resolve(CONFIG_FILE);
-            if (!Files.exists(config)) {
-                Files.write(config, readBundledBytes(CONFIG_FILE));
+            for (String file : new String[] {CONFIG_FILE, MESSAGES_FILE}) {
+                Path target = dataFolder.resolve(file);
+                if (!Files.exists(target)) {
+                    Files.write(target, readBundledBytes(file));
+                }
             }
 
             Path profiles = dataFolder.resolve(PROFILES_DIRECTORY);

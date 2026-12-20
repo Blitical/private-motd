@@ -65,6 +65,17 @@ public final class ConfigNode {
         return asString(key, values.get(key));
     }
 
+    /**
+     * Reads text that may also be written as a list of lines, which are joined with line breaks.
+     */
+    public @Nullable String optionalLines(@NotNull String key) throws ConfigException {
+        if (values.get(key) instanceof List) {
+            List<String> lines = optionalStringList(key);
+            return lines == null ? null : String.join("\n", lines);
+        }
+        return optionalString(key);
+    }
+
     public int integer(@NotNull String key) throws ConfigException {
         if (!has(key)) {
             throw error(key, "is required");

@@ -34,6 +34,8 @@ tasks {
     shadowJar {
         archiveClassifier = ""
         mergeServiceFiles()
+        relocate("net.kyori", "dev.blitical.privateMOTD.libs.kyori")
+        exclude("META-INF/maven/**", "META-INF/versions/**", "module-info.class")
     }
 
     assemble {

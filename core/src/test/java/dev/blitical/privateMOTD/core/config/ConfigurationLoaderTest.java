@@ -30,6 +30,7 @@ class ConfigurationLoaderTest {
         Configuration configuration = loader(dataFolder).load();
 
         assertTrue(Files.isRegularFile(dataFolder.resolve("config.yml")));
+        assertTrue(Files.isRegularFile(dataFolder.resolve("messages.yml")));
         assertTrue(Files.isRegularFile(dataFolder.resolve("profiles/default.yml")));
         assertEquals("default", configuration.defaultProfile().name());
         assertEquals(PingMode.IGNORE, configuration.defaultProfile().untrusted().ping());

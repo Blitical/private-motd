@@ -2,6 +2,7 @@ package dev.blitical.privateMOTD.core.config;
 
 import dev.blitical.privateMOTD.core.config.profile.Profile;
 import dev.blitical.privateMOTD.core.config.profile.ProfileResolver;
+import dev.blitical.privateMOTD.core.message.Messages;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.IOException;
@@ -18,7 +19,7 @@ import java.util.Objects;
 import java.util.logging.Logger;
 
 /**
- * Reads config.yml and profiles/*.yml from the data folder into a validated {@link Configuration}.
+ * Reads config.yml, messages.yml and profiles/*.yml from the data folder into a validated {@link Configuration}.
  */
 public final class ConfigurationLoader {
 
@@ -39,6 +40,8 @@ public final class ConfigurationLoader {
 
         String configText = readFile(dataFolder.resolve(DefaultFiles.CONFIG_FILE));
         PluginSettings settings = PluginSettings.read(parse(configText, DefaultFiles.CONFIG_FILE));
+        String messagesText = readFile(dataFolder.resolve(DefaultFiles.MESSAGES_FILE));
+        Messages messages = Messages.read(parse(messagesText, DefaultFiles.MESSAGES_FILE));
 
         Map<String, Profile> declared = new LinkedHashMap<>();
         for (Path file : profileFiles()) {
@@ -47,7 +50,7 @@ public final class ConfigurationLoader {
             String source = DefaultFiles.PROFILES_DIRECTORY + '/' + fileName;
             declared.put(name, Profile.read(name, parse(readFile(file), source)));
         }
-        return assemble(settings, declared);
+        return assemble(settings, messages, declared);
     }
 
     /**
@@ -56,23 +59,25 @@ public final class ConfigurationLoader {
     public @NotNull Configuration loadBundled() throws ConfigException {
         String configText = DefaultFiles.readBundled(DefaultFiles.CONFIG_FILE);
         PluginSettings settings = PluginSettings.read(parse(configText, "bundled " + DefaultFiles.CONFIG_FILE));
+        String messagesText = DefaultFiles.readBundled(DefaultFiles.MESSAGES_FILE);
+        Messages messages = Messages.read(parse(messagesText, "bundled " + DefaultFiles.MESSAGES_FILE));
 
         Map<String, Profile> declared = new LinkedHashMap<>();
         for (String name : DefaultFiles.BUNDLED_PROFILES) {
             String source = DefaultFiles.PROFILES_DIRECTORY + '/' + DefaultFiles.profileFile(name);
             declared.put(name, Profile.read(name, parse(DefaultFiles.readBundled(source), "bundled " + source)));
         }
-        return assemble(settings, declared);
+        return assemble(settings, messages, declared);
     }
 
-    private @NotNull Configuration assemble(@NotNull PluginSettings settings, @NotNull Map<String, Profile> declared)
-            throws ConfigException {
+    private @NotNull Configuration assemble(@NotNull PluginSettings settings, @NotNull Messages messages,
+            @NotNull Map<String, Profile> declared) throws ConfigException {
         Map<String, Profile> profiles = ProfileResolver.resolve(declared);
         if (!profiles.containsKey(settings.defaultProfile())) {
             throw new ConfigException(DefaultFiles.CONFIG_FILE, "default_profile", "there is no profile named \""
                     + settings.defaultProfile() + "\"; found " + profiles.keySet());
         }
-        return new Configuration(settings, profiles);
+        return new Configuration(settings, messages, profiles);
     }
 
     private @NotNull List<Path> profileFiles() throws ConfigException {
