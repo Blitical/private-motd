@@ -18,10 +18,11 @@ import java.util.UUID;
  */
 public final class AccessLists {
 
-    public static final AccessLists EMPTY = new AccessLists(false, Collections.<UUID, String>emptyMap(),
+    public static final AccessLists EMPTY = new AccessLists(false, true, Collections.<UUID, String>emptyMap(),
             Collections.<UUID>emptySet(), Collections.<UUID>emptySet(), Collections.<String>emptySet(), 0);
 
     private final boolean whitelistEnforced;
+    private final boolean onlineMode;
     private final @NotNull Set<UUID> whitelisted;
     private final @NotNull Map<String, UUID> whitelistedByName;
     private final @NotNull Set<UUID> operators;
@@ -32,7 +33,7 @@ public final class AccessLists {
     /**
      * @param whitelisted the whitelisted players and their names as stored in the whitelist, which may be stale
      */
-    public AccessLists(boolean whitelistEnforced, @NotNull Map<UUID, String> whitelisted,
+    public AccessLists(boolean whitelistEnforced, boolean onlineMode, @NotNull Map<UUID, String> whitelisted,
             @NotNull Set<UUID> operators, @NotNull Set<UUID> bannedPlayers, @NotNull Set<String> bannedAddresses,
             int onlinePlayers) {
         Objects.requireNonNull(whitelisted, "whitelisted");
@@ -44,6 +45,7 @@ public final class AccessLists {
         }
 
         this.whitelistEnforced = whitelistEnforced;
+        this.onlineMode = onlineMode;
         this.whitelisted = Collections.unmodifiableSet(new HashSet<>(whitelisted.keySet()));
         this.whitelistedByName = Collections.unmodifiableMap(byName);
         this.operators = Collections.unmodifiableSet(new HashSet<>(Objects.requireNonNull(operators, "operators")));
@@ -59,6 +61,13 @@ public final class AccessLists {
      */
     public boolean whitelistEnforced() {
         return whitelistEnforced;
+    }
+
+    /**
+     * @return whether the server authenticates players with Mojang; offline servers derive UUIDs from names
+     */
+    public boolean onlineMode() {
+        return onlineMode;
     }
 
     public boolean isWhitelisted(@NotNull UUID playerId) {

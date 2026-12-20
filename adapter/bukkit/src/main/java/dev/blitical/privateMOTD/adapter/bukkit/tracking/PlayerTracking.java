@@ -30,9 +30,10 @@ public final class PlayerTracking {
         Objects.requireNonNull(services, "services");
 
         BukkitScheduler scheduler = plugin.getServer().getScheduler();
+        // The first refresh waits for the first tick: on 1.8.8, offline players cannot be created before a world
+        // is loaded, and plugins enable at STARTUP before that.
         AccessListRefresher refresher = new AccessListRefresher(plugin.getServer(), services.serverAccess());
-        refresher.run();
-        scheduler.runTaskTimer(plugin, refresher, ACCESS_REFRESH_TICKS, ACCESS_REFRESH_TICKS);
+        scheduler.runTaskTimer(plugin, refresher, 0, ACCESS_REFRESH_TICKS);
 
         PlayerSessionTracker sessions = new PlayerSessionTracker(services.players(), services.knownAddresses(),
                 System::currentTimeMillis);

@@ -1,14 +1,17 @@
 package dev.blitical.privateMOTD.adapter.netty;
 
 import dev.blitical.privateMOTD.adapter.netty.protocol.Handshake;
+import dev.blitical.privateMOTD.adapter.netty.protocol.LoginStart;
 import dev.blitical.privateMOTD.adapter.netty.protocol.MalformedPacketException;
 import dev.blitical.privateMOTD.core.config.settings.IgnoredConnectionSettings;
+import dev.blitical.privateMOTD.core.login.LoginFilter;
+import dev.blitical.privateMOTD.core.login.LoginRequest;
+import dev.blitical.privateMOTD.core.login.LoginVerdict;
 import dev.blitical.privateMOTD.core.ping.ConnectionInfo;
 import dev.blitical.privateMOTD.core.ping.Hostnames;
 import io.netty.buffer.ByteBuf;
 import io.netty.channel.ChannelDuplexHandler;
 import io.netty.channel.ChannelHandlerContext;
-import io.netty.channel.ChannelPipeline;
 import io.netty.channel.ChannelPromise;
 import io.netty.util.ReferenceCountUtil;
 import org.jetbrains.annotations.NotNull;
@@ -18,7 +21,6 @@ import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.SocketAddress;
 import java.util.Objects;
-import java.util.concurrent.TimeUnit;
 
 /**
  * Reads the start of one connection before the server does and decides what happens to it. Every method runs on
@@ -28,11 +30,11 @@ final class ConnectionHandler extends ChannelDuplexHandler {
 
     private static final int LEGACY_PING = 0xFE;
     private static final int MAX_BUFFERED_BYTES = 128 * 1024;
-    private static final String SERVER_TIMEOUT_HANDLER = "timeout";
 
     private enum State {
         HANDSHAKE,
         STATUS,
+        USERNAME_LOOKUP,
         IGNORED
     }
 
@@ -71,7 +73,9 @@ final class ConnectionHandler extends ChannelDuplexHandler {
         }
         buffer.writeBytes(incoming);
         incoming.release();
-        inspect(context, buffer);
+        if (state == State.HANDSHAKE) {
+            inspect(context, buffer);
+        }
     }
 
     @Override
@@ -151,6 +155,10 @@ final class ConnectionHandler extends ChannelDuplexHandler {
         ConnectionInfo handshakeInfo = new ConnectionInfo(Hostnames.normalize(handshake.hostname()),
                 handshake.protocolVersion());
         info = handshakeInfo;
+        if (handshake.nextState() == Handshake.LOGIN || handshake.nextState() == Handshake.TRANSFER) {
+            inspectLogin(context, buffer, handshake, remoteAddress, handshakeInfo);
+            return;
+        }
         if (handshake.nextState() != Handshake.STATUS) {
             passThroughBuffered(context);
             return;
@@ -166,6 +174,65 @@ final class ConnectionHandler extends ChannelDuplexHandler {
         layer.services().connections().run(handshakeInfo, () -> context.fireChannelRead(handshakeBytes));
     }
 
+    private void inspectLogin(@NotNull ChannelHandlerContext context, @NotNull ByteBuf buffer,
+            @NotNull Handshake handshake, @NotNull InetAddress remoteAddress, @NotNull ConnectionInfo handshakeInfo) {
+        LoginFilter logins = layer.services().logins();
+        if (!logins.active()) {
+            passThroughBuffered(context);
+            return;
+        }
+
+        LoginStart login;
+        try {
+            login = LoginStart.peek(buffer, handshake.length(), handshake.protocolVersion());
+        } catch (MalformedPacketException exception) {
+            ignore(context, remoteAddress);
+            return;
+        }
+        if (login == null) {
+            if (buffer.readableBytes() > MAX_BUFFERED_BYTES) {
+                ignore(context, remoteAddress);
+            }
+            return;
+        }
+
+        LoginRequest request = new LoginRequest(remoteAddress, handshakeInfo.hostname(), login.name(),
+                login.playerId());
+        switch (logins.decide(request)) {
+            case ALLOW:
+                passThroughBuffered(context);
+                break;
+            case LOOKUP:
+                awaitUsernameLookup(context, logins, login.name());
+                break;
+            default:
+                ignore(context, remoteAddress);
+                break;
+        }
+    }
+
+    /**
+     * Pauses the connection while Mojang is asked who owns the username, then lets it through or ignores it.
+     */
+    private void awaitUsernameLookup(@NotNull ChannelHandlerContext context, @NotNull LoginFilter logins,
+            @NotNull String name) {
+        state = State.USERNAME_LOOKUP;
+        context.channel().config().setAutoRead(false);
+        logins.usernameLookup().lookup(name).thenAccept(playerId -> context.executor().execute(() -> {
+            InetAddress remoteAddress = address;
+            if (state != State.USERNAME_LOOKUP || remoteAddress == null || !context.channel().isActive()) {
+                return;
+            }
+            if (logins.decideAfterLookup(playerId) == LoginVerdict.ALLOW) {
+                state = State.HANDSHAKE;
+                context.channel().config().setAutoRead(true);
+                passThroughBuffered(context);
+            } else {
+                ignore(context, remoteAddress);
+            }
+        }));
+    }
+
     /**
      * Holds the connection open without ever replying, so it looks like nothing is listening, within the limits of
      * {@code network.ignored_connections}.
@@ -173,20 +240,9 @@ final class ConnectionHandler extends ChannelDuplexHandler {
     private void ignore(@NotNull ChannelHandlerContext context, @NotNull InetAddress remoteAddress) {
         releaseBuffer();
         state = State.IGNORED;
-
         IgnoredConnectionSettings limits = layer.services().configuration().settings().network()
                 .ignoredConnections();
-        if (!layer.ignoredConnections().tryAcquire(remoteAddress, limits.maxPerAddress(), limits.maxTotal())) {
-            context.close();
-            return;
-        }
-        holdingIgnoredSlot = true;
-
-        context.channel().config().setAutoRead(false);
-        removeServerTimeout(context.pipeline());
-        context.executor().schedule(() -> {
-            context.close();
-        }, limits.timeoutSeconds(), TimeUnit.SECONDS);
+        holdingIgnoredSlot = layer.ignoredConnections().hold(context, remoteAddress, limits);
     }
 
     private void passThroughBuffered(@NotNull ChannelHandlerContext context) {
@@ -207,13 +263,6 @@ final class ConnectionHandler extends ChannelDuplexHandler {
         buffered = null;
         if (buffer != null) {
             buffer.release();
-        }
-    }
-
-    private static void removeServerTimeout(@NotNull ChannelPipeline pipeline) {
-        // The server's read timeout would otherwise close ignored connections before our own timeout.
-        if (pipeline.get(SERVER_TIMEOUT_HANDLER) != null) {
-            pipeline.remove(SERVER_TIMEOUT_HANDLER);
         }
     }
 

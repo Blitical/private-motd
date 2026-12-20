@@ -3,6 +3,7 @@ package dev.blitical.privateMOTD.core;
 import dev.blitical.privateMOTD.core.address.KnownAddressRegistry;
 import dev.blitical.privateMOTD.core.config.ConfigurationManager;
 import dev.blitical.privateMOTD.core.config.ProfileSelector;
+import dev.blitical.privateMOTD.core.login.LoginFilter;
 import dev.blitical.privateMOTD.core.message.MessageFormatter;
 import dev.blitical.privateMOTD.core.ping.ConnectionContext;
 import dev.blitical.privateMOTD.core.ping.PingPlanner;
@@ -30,6 +31,7 @@ public final class PrivateMotdServices {
     private final @NotNull ServerAccess serverAccess;
     private final @NotNull TrustEvaluator trust;
     private final @NotNull PingPlanner pings;
+    private final @NotNull LoginFilter logins;
     private final @NotNull ConnectionContext connections = new ConnectionContext();
 
     private PrivateMotdServices(@NotNull Builder builder) {
@@ -42,6 +44,7 @@ public final class PrivateMotdServices {
         this.serverAccess = Objects.requireNonNull(builder.serverAccess, "serverAccess");
         this.trust = Objects.requireNonNull(builder.trust, "trust");
         this.pings = Objects.requireNonNull(builder.pings, "pings");
+        this.logins = Objects.requireNonNull(builder.logins, "logins");
     }
 
     public static @NotNull Builder builder() {
@@ -84,6 +87,10 @@ public final class PrivateMotdServices {
         return pings;
     }
 
+    public @NotNull LoginFilter logins() {
+        return logins;
+    }
+
     /**
      * @return the handshake of the connection the current network thread is processing
      */
@@ -102,6 +109,7 @@ public final class PrivateMotdServices {
         private @Nullable ServerAccess serverAccess;
         private @Nullable TrustEvaluator trust;
         private @Nullable PingPlanner pings;
+        private @Nullable LoginFilter logins;
 
         private Builder() {
         }
@@ -148,6 +156,11 @@ public final class PrivateMotdServices {
 
         public @NotNull Builder pings(@NotNull PingPlanner pings) {
             this.pings = pings;
+            return this;
+        }
+
+        public @NotNull Builder logins(@NotNull LoginFilter logins) {
+            this.logins = logins;
             return this;
         }
 

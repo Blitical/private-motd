@@ -33,8 +33,9 @@ final class AccessListRefresher implements Runnable {
             whitelisted.put(player.getUniqueId(), player.getName());
         }
 
-        serverAccess.update(new AccessLists(server.hasWhitelist(), whitelisted, ids(server.getOperators()),
-                ids(server.getBannedPlayers()), server.getIPBans(), server.getOnlinePlayers().size()));
+        serverAccess.update(new AccessLists(server.hasWhitelist(), server.getOnlineMode(), whitelisted,
+                ids(server.getOperators()), ids(server.getBannedPlayers()), server.getIPBans(),
+                server.getOnlinePlayers().size()));
     }
 
     private static @NotNull Set<UUID> ids(@NotNull Set<OfflinePlayer> players) {

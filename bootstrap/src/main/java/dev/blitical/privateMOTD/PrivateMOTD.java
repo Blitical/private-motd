@@ -10,6 +10,8 @@ import dev.blitical.privateMOTD.core.address.KnownAddressRegistry;
 import dev.blitical.privateMOTD.core.config.ConfigurationLoader;
 import dev.blitical.privateMOTD.core.config.ConfigurationManager;
 import dev.blitical.privateMOTD.core.config.ProfileSelector;
+import dev.blitical.privateMOTD.core.login.LoginFilter;
+import dev.blitical.privateMOTD.core.login.MojangUsernameLookup;
 import dev.blitical.privateMOTD.core.message.MessageFormatter;
 import dev.blitical.privateMOTD.core.ping.PingPlanner;
 import dev.blitical.privateMOTD.core.player.PlayerDirectory;
@@ -37,6 +39,7 @@ public final class PrivateMOTD extends JavaPlugin {
     private @Nullable ExecutorService storageExecutor;
     private @Nullable PlayerTracking tracking;
     private @Nullable PingAdapter adapter;
+    private @Nullable MojangUsernameLookup usernameLookup;
 
     @Override
     public void onEnable() {
@@ -63,6 +66,9 @@ public final class PrivateMOTD extends JavaPlugin {
                 System::currentTimeMillis);
         TextRenderer renderer = new TextRenderer(serverVersion.isAtLeast(1, 16, 0));
         MessageFormatter messages = new MessageFormatter(renderer);
+        MojangUsernameLookup lookup = new MojangUsernameLookup(configuration, getDescription().getVersion(),
+                getLogger(), System::currentTimeMillis);
+        usernameLookup = lookup;
         PrivateMotdServices services = PrivateMotdServices.builder()
                 .configuration(configuration)
                 .profiles(profiles)
@@ -73,6 +79,7 @@ public final class PrivateMOTD extends JavaPlugin {
                 .serverAccess(serverAccess)
                 .trust(trust)
                 .pings(new PingPlanner(configuration, trust, renderer))
+                .logins(new LoginFilter(configuration, trust, serverAccess, players, lookup))
                 .build();
         tracking = PlayerTracking.start(this, services);
 
@@ -97,6 +104,11 @@ public final class PrivateMOTD extends JavaPlugin {
         PlayerTracking currentTracking = tracking;
         if (currentTracking != null) {
             currentTracking.stop();
+        }
+
+        MojangUsernameLookup lookup = usernameLookup;
+        if (lookup != null) {
+            lookup.close();
         }
 
         ExecutorService executor = storageExecutor;

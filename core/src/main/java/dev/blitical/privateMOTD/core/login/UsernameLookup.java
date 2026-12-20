@@ -1,0 +1,23 @@
+package dev.blitical.privateMOTD.core.login;
+
+import org.jetbrains.annotations.NotNull;
+
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+
+/**
+ * Finds the UUID of the account that currently has a username.
+ */
+public interface UsernameLookup {
+
+    /**
+     * @return whether lookups are turned on in the config
+     */
+    boolean enabled();
+
+    /**
+     * @return a future completing with the account's UUID, or with {@code null} when there is no such account, the
+     *         lookup limit is reached or the lookup failed; it never completes exceptionally
+     */
+    @NotNull CompletableFuture<UUID> lookup(@NotNull String name);
+}
