@@ -30,7 +30,7 @@ public final class Commands {
         PrivateMotdCommand executor = new PrivateMotdCommand(new Messenger(services));
         executor.register(new HelpSubcommand(executor::subcommands))
                 .register(new ReloadSubcommand(services.configuration()))
-                .register(new ProfileSubcommand(services.configuration(), services.profiles()))
+                .register(new ProfileSubcommand(services.configuration(), services.profiles(), services.schedule()))
                 .register(new ProfilesSubcommand(services.configuration()))
                 .register(new StatusSubcommand(services, version, platform))
                 .register(new CheckSubcommand(services));

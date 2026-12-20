@@ -1,6 +1,7 @@
 package dev.blitical.privateMOTD.core;
 
 import dev.blitical.privateMOTD.core.address.KnownAddressRegistry;
+import dev.blitical.privateMOTD.core.condition.ProfileSchedule;
 import dev.blitical.privateMOTD.core.config.ConfigurationManager;
 import dev.blitical.privateMOTD.core.config.ProfileSelector;
 import dev.blitical.privateMOTD.core.login.LoginFilter;
@@ -30,6 +31,7 @@ public final class PrivateMotdServices {
     private final @NotNull PlayerDirectory players;
     private final @NotNull ServerAccess serverAccess;
     private final @NotNull TrustEvaluator trust;
+    private final @NotNull ProfileSchedule schedule;
     private final @NotNull PingPlanner pings;
     private final @NotNull LoginFilter logins;
     private final @NotNull ConnectionContext connections = new ConnectionContext();
@@ -43,6 +45,7 @@ public final class PrivateMotdServices {
         this.players = Objects.requireNonNull(builder.players, "players");
         this.serverAccess = Objects.requireNonNull(builder.serverAccess, "serverAccess");
         this.trust = Objects.requireNonNull(builder.trust, "trust");
+        this.schedule = Objects.requireNonNull(builder.schedule, "schedule");
         this.pings = Objects.requireNonNull(builder.pings, "pings");
         this.logins = Objects.requireNonNull(builder.logins, "logins");
     }
@@ -83,6 +86,10 @@ public final class PrivateMotdServices {
         return trust;
     }
 
+    public @NotNull ProfileSchedule schedule() {
+        return schedule;
+    }
+
     public @NotNull PingPlanner pings() {
         return pings;
     }
@@ -108,6 +115,7 @@ public final class PrivateMotdServices {
         private @Nullable PlayerDirectory players;
         private @Nullable ServerAccess serverAccess;
         private @Nullable TrustEvaluator trust;
+        private @Nullable ProfileSchedule schedule;
         private @Nullable PingPlanner pings;
         private @Nullable LoginFilter logins;
 
@@ -151,6 +159,11 @@ public final class PrivateMotdServices {
 
         public @NotNull Builder trust(@NotNull TrustEvaluator trust) {
             this.trust = trust;
+            return this;
+        }
+
+        public @NotNull Builder schedule(@NotNull ProfileSchedule schedule) {
+            this.schedule = schedule;
             return this;
         }
 

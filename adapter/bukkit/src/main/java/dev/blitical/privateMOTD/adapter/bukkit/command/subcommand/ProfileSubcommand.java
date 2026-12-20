@@ -2,8 +2,10 @@ package dev.blitical.privateMOTD.adapter.bukkit.command.subcommand;
 
 import dev.blitical.privateMOTD.adapter.bukkit.command.CommandContext;
 import dev.blitical.privateMOTD.adapter.bukkit.command.Subcommand;
+import dev.blitical.privateMOTD.core.condition.ProfileSchedule;
 import dev.blitical.privateMOTD.core.config.ConfigurationManager;
 import dev.blitical.privateMOTD.core.config.ProfileSelector;
+import dev.blitical.privateMOTD.core.config.profile.Profile;
 import dev.blitical.privateMOTD.core.message.MessageKey;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.jetbrains.annotations.NotNull;
@@ -18,10 +20,13 @@ public final class ProfileSubcommand implements Subcommand {
 
     private final @NotNull ConfigurationManager configuration;
     private final @NotNull ProfileSelector profiles;
+    private final @NotNull ProfileSchedule schedule;
 
-    public ProfileSubcommand(@NotNull ConfigurationManager configuration, @NotNull ProfileSelector profiles) {
+    public ProfileSubcommand(@NotNull ConfigurationManager configuration, @NotNull ProfileSelector profiles,
+            @NotNull ProfileSchedule schedule) {
         this.configuration = Objects.requireNonNull(configuration, "configuration");
         this.profiles = Objects.requireNonNull(profiles, "profiles");
+        this.schedule = Objects.requireNonNull(schedule, "schedule");
     }
 
     @Override
@@ -44,6 +49,7 @@ public final class ProfileSubcommand implements Subcommand {
         if (context.arguments().isEmpty()) {
             context.reply(MessageKey.PROFILE_CURRENT,
                     Placeholder.unparsed("profile", configuration.activeProfile().name()));
+            replyIfScheduled(context);
             return;
         }
         if (context.arguments().size() > 1) {
@@ -55,6 +61,7 @@ public final class ProfileSubcommand implements Subcommand {
         switch (profiles.select(name)) {
             case SWITCHED:
                 context.reply(MessageKey.PROFILE_SWITCHED, Placeholder.unparsed("profile", name));
+                replyIfScheduled(context);
                 break;
             case ALREADY_ACTIVE:
                 context.reply(MessageKey.PROFILE_ALREADY_ACTIVE, Placeholder.unparsed("profile", name));
@@ -62,6 +69,13 @@ public final class ProfileSubcommand implements Subcommand {
             default:
                 context.reply(MessageKey.PROFILE_UNKNOWN, Placeholder.unparsed("profile", name));
                 break;
+        }
+    }
+
+    private void replyIfScheduled(@NotNull CommandContext context) {
+        Profile scheduled = schedule.scheduled(schedule.context());
+        if (scheduled != null) {
+            context.reply(MessageKey.PROFILE_SCHEDULED, Placeholder.unparsed("scheduled", scheduled.name()));
         }
     }
 

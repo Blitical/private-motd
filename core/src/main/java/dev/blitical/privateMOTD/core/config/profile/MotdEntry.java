@@ -1,14 +1,18 @@
 package dev.blitical.privateMOTD.core.config.profile;
 
+import dev.blitical.privateMOTD.core.condition.Condition;
+import dev.blitical.privateMOTD.core.condition.ConditionContext;
 import dev.blitical.privateMOTD.core.config.ConfigException;
 import dev.blitical.privateMOTD.core.config.ConfigNode;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Map;
 import java.util.Objects;
 
 /**
- * One complete MOTD candidate in MiniMessage format, picked by weight against the other entries.
+ * One complete MOTD candidate in MiniMessage format, picked by weight against the other entries whose conditions
+ * match.
  */
 public final class MotdEntry {
 
@@ -16,8 +20,9 @@ public final class MotdEntry {
 
     private final @NotNull String text;
     private final int weight;
+    private final @Nullable Condition when;
 
-    public MotdEntry(@NotNull String text, int weight) {
+    public MotdEntry(@NotNull String text, int weight, @Nullable Condition when) {
         Objects.requireNonNull(text, "text");
         if (weight < 1) {
             throw new IllegalArgumentException("weight must be positive");
@@ -25,6 +30,7 @@ public final class MotdEntry {
 
         this.text = text;
         this.weight = weight;
+        this.when = when;
     }
 
     /**
@@ -34,16 +40,17 @@ public final class MotdEntry {
             throws ConfigException {
         String entryKey = key + '[' + index + ']';
         if (raw instanceof String) {
-            return new MotdEntry(validText(parent, entryKey, (String) raw), 1);
+            return new MotdEntry(validText(parent, entryKey, (String) raw), 1, null);
         }
         if (!(raw instanceof Map)) {
             throw parent.error(entryKey, "must be text, or a section with 'text' and 'weight'");
         }
 
         ConfigNode entry = parent.listEntry(key, index, (Map<?, ?>) raw);
-        entry.warnUnknownKeys("text", "weight");
+        entry.warnUnknownKeys("text", "weight", "when");
+        Condition when = entry.has("when") ? Condition.read(entry.section("when")) : null;
         return new MotdEntry(validText(entry, "text", entry.string("text")),
-                entry.integer("weight", 1, 1, Integer.MAX_VALUE));
+                entry.integer("weight", 1, 1, Integer.MAX_VALUE), when);
     }
 
     public @NotNull String text() {
@@ -52,6 +59,10 @@ public final class MotdEntry {
 
     public int weight() {
         return weight;
+    }
+
+    public boolean appliesTo(@NotNull ConditionContext context) {
+        return when == null || when.matches(context);
     }
 
     private static @NotNull String validText(@NotNull ConfigNode node, @NotNull String key, @NotNull String raw)

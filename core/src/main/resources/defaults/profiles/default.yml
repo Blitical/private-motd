@@ -23,6 +23,13 @@
 #         <gold>First line
 #         <gray>Second line
 #       weight: 5          (optional, 1 by default: higher is picked more often)
+#       when:              (optional: only pick this entry while every part below matches)
+#         time: "18:00-23:30"          a daily time window; "22:00-06:00" wraps past midnight
+#         days: [ SATURDAY, SUN ]      days of the week
+#         dates: [ "12-25", "12-31..01-01" ]   days of the year (month-day), or ranges
+#         online_players: ">= 20"      a count, a range such as "5-10", or <, <=, >, >=
+#     When no entry matches, the server's own MOTD is sent, so keep one entry without "when".
+#     Times use schedule.time_zone from config.yml.
 #
 #   players:
 #     count: REAL | HIDDEN   HIDDEN shows "???" instead of the player count

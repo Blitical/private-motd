@@ -1,5 +1,7 @@
 package dev.blitical.privateMOTD.core.ping;
 
+import dev.blitical.privateMOTD.core.condition.ConditionContext;
+import dev.blitical.privateMOTD.core.condition.ProfileSchedule;
 import dev.blitical.privateMOTD.core.config.Configuration;
 import dev.blitical.privateMOTD.core.config.ConfigurationManager;
 import dev.blitical.privateMOTD.core.config.profile.AudienceResponse;
@@ -22,26 +24,29 @@ import java.util.Objects;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * Turns a ping into a response from the active profile. Safe to call from any thread, including network threads.
+ * Turns a ping into a response from the profile in effect. Safe to call from any thread, including network threads.
  */
 public final class PingPlanner {
 
     private final @NotNull ConfigurationManager configuration;
     private final @NotNull TrustEvaluator trust;
+    private final @NotNull ProfileSchedule schedule;
     private final @NotNull TextCache texts;
 
     public PingPlanner(@NotNull ConfigurationManager configuration, @NotNull TrustEvaluator trust,
-            @NotNull TextRenderer renderer) {
+            @NotNull ProfileSchedule schedule, @NotNull TextRenderer renderer) {
         this.configuration = Objects.requireNonNull(configuration, "configuration");
         this.trust = Objects.requireNonNull(trust, "trust");
+        this.schedule = Objects.requireNonNull(schedule, "schedule");
         this.texts = new TextCache(Objects.requireNonNull(renderer, "renderer"));
     }
 
     /**
-     * @return whether the active profile leaves pings from this client unanswered
+     * @return whether the profile in effect leaves pings from this client unanswered
      */
     public boolean ignores(@NotNull InetAddress address, @Nullable String hostname) {
-        return audienceFor(trust.evaluate(address, hostname)).ping() == PingMode.IGNORE;
+        TrustDecision decision = trust.evaluate(address, hostname);
+        return audienceFor(decision, schedule.context()).ping() == PingMode.IGNORE;
     }
 
     /**
@@ -50,14 +55,15 @@ public final class PingPlanner {
      */
     public @NotNull PingResponse plan(@NotNull PingRequest request, boolean canIgnore) {
         TrustDecision decision = trust.evaluate(request.address(), request.hostname());
-        AudienceResponse audience = audienceFor(decision);
+        ConditionContext context = schedule.context(request.onlinePlayers());
+        AudienceResponse audience = audienceFor(decision, context);
         if (canIgnore && audience.ping() == PingMode.IGNORE) {
             return PingResponse.ignore(decision);
         }
 
         Configuration owner = configuration.configuration();
         TagResolver placeholders = PingPlaceholders.of(request);
-        MotdEntry entry = pick(audience.motd());
+        MotdEntry entry = pick(audience.motd(), context);
         Component motd = entry == null ? null : texts.parse(owner, entry.text(), placeholders);
         String versionText = audience.version().text();
         Component version = versionText == null ? null : texts.parse(owner, versionText, placeholders);
@@ -66,8 +72,9 @@ public final class PingPlanner {
                 hover(owner, audience.players().hover(), placeholders), version);
     }
 
-    private @NotNull AudienceResponse audienceFor(@NotNull TrustDecision decision) {
-        Profile profile = configuration.activeProfile();
+    private @NotNull AudienceResponse audienceFor(@NotNull TrustDecision decision,
+            @NotNull ConditionContext context) {
+        Profile profile = schedule.current(context);
         return decision.trusted() ? profile.trusted() : profile.untrusted();
     }
 
@@ -84,25 +91,37 @@ public final class PingPlanner {
         return hover;
     }
 
-    private static @Nullable MotdEntry pick(@Nullable List<MotdEntry> entries) {
+    /**
+     * @return a random entry among those whose conditions match, by weight, or {@code null} when none match
+     */
+    private static @Nullable MotdEntry pick(@Nullable List<MotdEntry> entries, @NotNull ConditionContext context) {
         if (entries == null) {
             return null;
         }
-        if (entries.size() == 1) {
-            return entries.get(0);
-        }
 
         long totalWeight = 0;
+        MotdEntry onlyMatch = null;
+        int matches = 0;
         for (MotdEntry entry : entries) {
-            totalWeight += entry.weight();
-        }
-        long roll = ThreadLocalRandom.current().nextLong(totalWeight);
-        for (MotdEntry entry : entries) {
-            roll -= entry.weight();
-            if (roll < 0) {
-                return entry;
+            if (entry.appliesTo(context)) {
+                totalWeight += entry.weight();
+                onlyMatch = entry;
+                matches++;
             }
         }
-        return entries.get(entries.size() - 1);
+        if (matches <= 1) {
+            return onlyMatch;
+        }
+
+        long roll = ThreadLocalRandom.current().nextLong(totalWeight);
+        for (MotdEntry entry : entries) {
+            if (entry.appliesTo(context)) {
+                roll -= entry.weight();
+                if (roll < 0) {
+                    return entry;
+                }
+            }
+        }
+        return onlyMatch;
     }
 }

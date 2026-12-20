@@ -3,6 +3,7 @@ package dev.blitical.privateMOTD.adapter.bukkit.command.subcommand;
 import dev.blitical.privateMOTD.adapter.bukkit.command.CommandContext;
 import dev.blitical.privateMOTD.adapter.bukkit.command.Subcommand;
 import dev.blitical.privateMOTD.core.PrivateMotdServices;
+import dev.blitical.privateMOTD.core.config.profile.Profile;
 import dev.blitical.privateMOTD.core.message.MessageKey;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.jetbrains.annotations.NotNull;
@@ -43,6 +44,10 @@ public final class StatusSubcommand implements Subcommand {
                 Placeholder.unparsed("platform", platform));
         context.reply(MessageKey.STATUS_PROFILE,
                 Placeholder.unparsed("profile", services.configuration().activeProfile().name()));
+        Profile scheduled = services.schedule().scheduled(services.schedule().context());
+        if (scheduled != null) {
+            context.reply(MessageKey.STATUS_SCHEDULED_PROFILE, Placeholder.unparsed("scheduled", scheduled.name()));
+        }
         context.reply(MessageKey.STATUS_STORAGE, Placeholder.unparsed("storage", services.storage().name()));
         context.reply(MessageKey.STATUS_RECORDS,
                 Placeholder.unparsed("players", String.valueOf(services.players().size())),

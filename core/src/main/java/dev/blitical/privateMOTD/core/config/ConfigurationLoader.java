@@ -2,6 +2,7 @@ package dev.blitical.privateMOTD.core.config;
 
 import dev.blitical.privateMOTD.core.config.profile.Profile;
 import dev.blitical.privateMOTD.core.config.profile.ProfileResolver;
+import dev.blitical.privateMOTD.core.config.settings.ScheduledProfile;
 import dev.blitical.privateMOTD.core.message.Messages;
 import org.jetbrains.annotations.NotNull;
 
@@ -76,6 +77,14 @@ public final class ConfigurationLoader {
         if (!profiles.containsKey(settings.defaultProfile())) {
             throw new ConfigException(DefaultFiles.CONFIG_FILE, "default_profile", "there is no profile named \""
                     + settings.defaultProfile() + "\"; found " + profiles.keySet());
+        }
+        List<ScheduledProfile> scheduled = settings.schedule().profiles();
+        for (int index = 0; index < scheduled.size(); index++) {
+            String name = scheduled.get(index).profileName();
+            if (!profiles.containsKey(name)) {
+                throw new ConfigException(DefaultFiles.CONFIG_FILE, "schedule.profiles[" + index + "].profile",
+                        "there is no profile named \"" + name + "\"; found " + profiles.keySet());
+            }
         }
         return new Configuration(settings, messages, profiles);
     }

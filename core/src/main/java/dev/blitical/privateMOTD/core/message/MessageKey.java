@@ -37,6 +37,9 @@ public enum MessageKey {
     PROFILE_ALREADY_ACTIVE("profile.already_active",
             "<prefix><yellow>The <white><profile></white> profile is already active."),
     PROFILE_UNKNOWN("profile.unknown", "<prefix><red>There is no profile named <white><profile></white>."),
+    PROFILE_SCHEDULED("profile.scheduled",
+            "<prefix><yellow>The <white><scheduled></white> profile is scheduled right now, so it is in effect until "
+                    + "its schedule ends."),
     PROFILE_LIST("profile.list", "<prefix><gray>Profiles: <profiles>"),
     PROFILE_LIST_ENTRY("profile.list_entry", "<white><profile></white>"),
     PROFILE_LIST_ACTIVE_ENTRY("profile.list_active_entry", "<green><profile> (active)</green>"),
@@ -44,6 +47,8 @@ public enum MessageKey {
 
     STATUS_HEADER("status.header", "<prefix><gray>PrivateMOTD <white><version></white> on <white><platform></white>"),
     STATUS_PROFILE("status.profile", "<dark_gray> » </dark_gray><gray>Active profile: <white><profile></white>"),
+    STATUS_SCHEDULED_PROFILE("status.scheduled_profile",
+            "<dark_gray> » </dark_gray><gray>Scheduled profile in effect: <white><scheduled></white>"),
     STATUS_STORAGE("status.storage", "<dark_gray> » </dark_gray><gray>Storage: <white><storage></white>"),
     STATUS_RECORDS("status.records", "<dark_gray> » </dark_gray><gray>Known players: <white><players></white>, "
             + "known addresses: <white><addresses></white>"),

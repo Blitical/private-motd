@@ -124,6 +124,21 @@ network:
     # How many minutes a lookup result is remembered, including "no such player" (1 to 10080).
     cache_minutes: 60
 
+# ─── Schedule ─────────────────────────────────────────────────────────────────
+schedule:
+  # The time zone for "time", "days" and "dates" conditions, such as "Europe/London" or
+  # "America/New_York". "server" uses the time zone of the machine the server runs on.
+  time_zone: server
+
+  # Profiles that switch on by themselves while their condition matches. The first match wins;
+  # when none matches, the profile chosen with /privatemotd profile is used.
+  # Conditions are the same as for MOTD entries (see profiles/default.yml); all parts must match.
+  profiles: [ ]
+  #  - profile: maintenance
+  #    when:
+  #      days: [ SUNDAY ]
+  #      time: "03:00-05:00"
+
 # ─── Storage ──────────────────────────────────────────────────────────────────
 # Where known player addresses are saved. Restart the server after changing this.
 storage:

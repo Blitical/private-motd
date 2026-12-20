@@ -7,6 +7,7 @@ import dev.blitical.privateMOTD.adapter.bukkit.tracking.PlayerTracking;
 import dev.blitical.privateMOTD.core.MinecraftVersion;
 import dev.blitical.privateMOTD.core.PrivateMotdServices;
 import dev.blitical.privateMOTD.core.address.KnownAddressRegistry;
+import dev.blitical.privateMOTD.core.condition.ProfileSchedule;
 import dev.blitical.privateMOTD.core.config.ConfigurationLoader;
 import dev.blitical.privateMOTD.core.config.ConfigurationManager;
 import dev.blitical.privateMOTD.core.config.ProfileSelector;
@@ -66,6 +67,7 @@ public final class PrivateMOTD extends JavaPlugin {
                 System::currentTimeMillis);
         TextRenderer renderer = new TextRenderer(serverVersion.isAtLeast(1, 16, 0));
         MessageFormatter messages = new MessageFormatter(renderer);
+        ProfileSchedule schedule = new ProfileSchedule(configuration, serverAccess, System::currentTimeMillis);
         MojangUsernameLookup lookup = new MojangUsernameLookup(configuration, getDescription().getVersion(),
                 getLogger(), System::currentTimeMillis);
         usernameLookup = lookup;
@@ -78,7 +80,8 @@ public final class PrivateMOTD extends JavaPlugin {
                 .players(players)
                 .serverAccess(serverAccess)
                 .trust(trust)
-                .pings(new PingPlanner(configuration, trust, renderer))
+                .schedule(schedule)
+                .pings(new PingPlanner(configuration, trust, schedule, renderer))
                 .logins(new LoginFilter(configuration, trust, serverAccess, players, lookup))
                 .build();
         tracking = PlayerTracking.start(this, services);

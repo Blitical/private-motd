@@ -1,6 +1,7 @@
 package dev.blitical.privateMOTD.core.config;
 
 import dev.blitical.privateMOTD.core.config.settings.NetworkSettings;
+import dev.blitical.privateMOTD.core.config.settings.ScheduleSettings;
 import dev.blitical.privateMOTD.core.config.settings.StorageSettings;
 import dev.blitical.privateMOTD.core.config.settings.trust.TrustSettings;
 import org.jetbrains.annotations.NotNull;
@@ -18,17 +19,19 @@ public final class PluginSettings {
     private final @NotNull TrustSettings trust;
     private final @NotNull NetworkSettings network;
     private final @NotNull StorageSettings storage;
+    private final @NotNull ScheduleSettings schedule;
 
     public PluginSettings(@NotNull String defaultProfile, @NotNull TrustSettings trust,
-            @NotNull NetworkSettings network, @NotNull StorageSettings storage) {
+            @NotNull NetworkSettings network, @NotNull StorageSettings storage, @NotNull ScheduleSettings schedule) {
         this.defaultProfile = Objects.requireNonNull(defaultProfile, "defaultProfile");
         this.trust = Objects.requireNonNull(trust, "trust");
         this.network = Objects.requireNonNull(network, "network");
         this.storage = Objects.requireNonNull(storage, "storage");
+        this.schedule = Objects.requireNonNull(schedule, "schedule");
     }
 
     public static @NotNull PluginSettings read(@NotNull ConfigNode root) throws ConfigException {
-        root.warnUnknownKeys("config_version", "default_profile", "trust", "network", "storage");
+        root.warnUnknownKeys("config_version", "default_profile", "trust", "network", "schedule", "storage");
 
         int configVersion = root.integer("config_version");
         if (configVersion != CONFIG_VERSION) {
@@ -37,7 +40,8 @@ public final class PluginSettings {
         }
 
         return new PluginSettings(root.string("default_profile", "default"), TrustSettings.read(root.section("trust")),
-                NetworkSettings.read(root.section("network")), StorageSettings.read(root.section("storage")));
+                NetworkSettings.read(root.section("network")), StorageSettings.read(root.section("storage")),
+                ScheduleSettings.read(root.section("schedule")));
     }
 
     public @NotNull String defaultProfile() {
@@ -54,5 +58,9 @@ public final class PluginSettings {
 
     public @NotNull StorageSettings storage() {
         return storage;
+    }
+
+    public @NotNull ScheduleSettings schedule() {
+        return schedule;
     }
 }
