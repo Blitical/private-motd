@@ -32,8 +32,8 @@
 #   version:
 #     text: "<red>Maintenance"   shown in place of the player count
 #
-# Spigot and Paper before 1.20.6 can only change the MOTD and hide the player count, until
-# the network layer is enabled.
+# If PrivateMOTD cannot hook into the server's network (it logs a warning when that happens),
+# IGNORE pings are answered instead, and before Paper 1.20.6 only the MOTD and player count change.
 
 # Pings from the addresses of trusted players.
 trusted:

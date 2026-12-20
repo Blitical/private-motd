@@ -15,6 +15,7 @@ import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.net.InetAddress;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -37,13 +38,19 @@ public final class PingPlanner {
     }
 
     /**
+     * @return whether the active profile leaves pings from this client unanswered
+     */
+    public boolean ignores(@NotNull InetAddress address, @Nullable String hostname) {
+        return audienceFor(trust.evaluate(address, hostname)).ping() == PingMode.IGNORE;
+    }
+
+    /**
      * @param canIgnore whether the caller can leave a ping unanswered; when it cannot, ignored pings get the
      *         audience's answer instead
      */
     public @NotNull PingResponse plan(@NotNull PingRequest request, boolean canIgnore) {
         TrustDecision decision = trust.evaluate(request.address(), request.hostname());
-        Profile profile = configuration.activeProfile();
-        AudienceResponse audience = decision.trusted() ? profile.trusted() : profile.untrusted();
+        AudienceResponse audience = audienceFor(decision);
         if (canIgnore && audience.ping() == PingMode.IGNORE) {
             return PingResponse.ignore(decision);
         }
@@ -57,6 +64,11 @@ public final class PingPlanner {
 
         return PingResponse.answer(decision, motd, audience.players().count() == PlayerCountMode.HIDDEN,
                 hover(owner, audience.players().hover(), placeholders), version);
+    }
+
+    private @NotNull AudienceResponse audienceFor(@NotNull TrustDecision decision) {
+        Profile profile = configuration.activeProfile();
+        return decision.trusted() ? profile.trusted() : profile.untrusted();
     }
 
     private @Nullable List<Component> hover(@NotNull Configuration owner, @Nullable List<String> lines,

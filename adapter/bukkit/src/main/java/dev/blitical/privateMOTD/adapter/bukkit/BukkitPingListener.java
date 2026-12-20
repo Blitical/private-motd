@@ -1,5 +1,8 @@
 package dev.blitical.privateMOTD.adapter.bukkit;
 
+import dev.blitical.privateMOTD.core.PrivateMotdServices;
+import dev.blitical.privateMOTD.core.ping.ConnectionContext;
+import dev.blitical.privateMOTD.core.ping.ConnectionInfo;
 import dev.blitical.privateMOTD.core.ping.PingPlanner;
 import dev.blitical.privateMOTD.core.ping.PingRequest;
 import dev.blitical.privateMOTD.core.ping.PingResponse;
@@ -16,23 +19,30 @@ import java.util.Iterator;
 import java.util.Objects;
 
 /**
- * Answers pings through {@link ServerListPingEvent}, which can only change the MOTD and hide players. Ignoring
- * pings, hover lines and version text need the network layer.
+ * Sets the MOTD through {@link ServerListPingEvent}, which can otherwise only hide players. Ignoring pings, hover
+ * lines and version text are left to the network layer.
  */
 final class BukkitPingListener implements Listener {
 
     private final @NotNull PingPlanner planner;
     private final @NotNull TextRenderer renderer;
+    private final @NotNull ConnectionContext connections;
 
-    BukkitPingListener(@NotNull PingPlanner planner, @NotNull TextRenderer renderer) {
-        this.planner = Objects.requireNonNull(planner, "planner");
-        this.renderer = Objects.requireNonNull(renderer, "renderer");
+    BukkitPingListener(@NotNull PrivateMotdServices services) {
+        Objects.requireNonNull(services, "services");
+        this.planner = services.pings();
+        this.renderer = services.messages().renderer();
+        this.connections = services.connections();
     }
 
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onPing(@NotNull ServerListPingEvent event) {
-        PingRequest request = new PingRequest(event.getAddress(), null, PingRequest.UNKNOWN_PROTOCOL,
-                event.getNumPlayers(), event.getMaxPlayers());
+        ConnectionInfo info = connections.current();
+        PingRequest request = info == null
+                ? new PingRequest(event.getAddress(), null, PingRequest.UNKNOWN_PROTOCOL, event.getNumPlayers(),
+                        event.getMaxPlayers())
+                : new PingRequest(event.getAddress(), info.hostname(), info.protocolVersion(), event.getNumPlayers(),
+                        event.getMaxPlayers());
         PingResponse response = planner.plan(request, false);
 
         Component motd = response.motd();

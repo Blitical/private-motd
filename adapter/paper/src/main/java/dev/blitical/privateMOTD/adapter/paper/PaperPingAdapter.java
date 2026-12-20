@@ -1,15 +1,20 @@
 package dev.blitical.privateMOTD.adapter.paper;
 
 import dev.blitical.privateMOTD.adapter.PingAdapter;
+import dev.blitical.privateMOTD.adapter.bukkit.network.NetworkInstaller;
+import dev.blitical.privateMOTD.adapter.netty.NetworkLayer;
 import dev.blitical.privateMOTD.core.PrivateMotdServices;
 import org.bukkit.plugin.Plugin;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 /**
- * Paper 1.20.6 and newer, compiled for Java 21: ignores pings and sets hover lines and version text through the
- * current ping API.
+ * Paper 1.20.6 and newer, compiled for Java 21. The ping API sets everything in the status response; the network
+ * layer leaves ignored pings without any reply, where cancelling the ping event would close the connection.
  */
 public final class PaperPingAdapter implements PingAdapter {
+
+    private @Nullable NetworkLayer network;
 
     @Override
     public @NotNull String name() {
@@ -20,5 +25,17 @@ public final class PaperPingAdapter implements PingAdapter {
     public void enable(@NotNull Plugin plugin, @NotNull PrivateMotdServices services) {
         PaperPingListener listener = new PaperPingListener(services.pings(), services.messages().renderer());
         plugin.getServer().getPluginManager().registerEvents(listener, plugin);
+
+        NetworkLayer layer = new NetworkLayer(services, false);
+        network = layer;
+        NetworkInstaller.install(plugin, layer);
+    }
+
+    @Override
+    public void disable() {
+        NetworkLayer layer = network;
+        if (layer != null) {
+            layer.uninstall();
+        }
     }
 }

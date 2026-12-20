@@ -4,6 +4,9 @@ paper-modern = "1.20.6-R0.1-SNAPSHOT"
 jetbrains-annotations = "26.1.0"
 # Adventure 5 needs Java 21; 4.x is the last line that runs on the Java 8 floor.
 adventure = "4.26.1"
+# The netty and Gson bundled with 1.8.8: the oldest APIs the network layer has to run against.
+netty-legacy = "4.0.23.Final"
+gson-legacy = "2.2.4"
 junit = "5.14.5"
 snakeyaml = "2.7"
 run-paper = "3.2.0"
@@ -17,6 +20,8 @@ adventure-bom = { module = "net.kyori:adventure-bom", version.ref = "adventure" 
 adventure-api = { module = "net.kyori:adventure-api" }
 adventure-minimessage = { module = "net.kyori:adventure-text-minimessage" }
 adventure-serializer-legacy = { module = "net.kyori:adventure-text-serializer-legacy" }
+netty-legacy = { module = "io.netty:netty-all", version.ref = "netty-legacy" }
+gson-legacy = { module = "com.google.code.gson:gson", version.ref = "gson-legacy" }
 junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
 junit-jupiter = { module = "org.junit.jupiter:junit-jupiter" }
 junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher" }

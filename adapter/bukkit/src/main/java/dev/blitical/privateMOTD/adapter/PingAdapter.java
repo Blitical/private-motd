@@ -13,4 +13,6 @@ public interface PingAdapter {
     @NotNull String name();
 
     void enable(@NotNull Plugin plugin, @NotNull PrivateMotdServices services);
+
+    void disable();
 }

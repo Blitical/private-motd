@@ -36,6 +36,7 @@ public final class PrivateMOTD extends JavaPlugin {
 
     private @Nullable ExecutorService storageExecutor;
     private @Nullable PlayerTracking tracking;
+    private @Nullable PingAdapter adapter;
 
     @Override
     public void onEnable() {
@@ -75,11 +76,12 @@ public final class PrivateMOTD extends JavaPlugin {
                 .build();
         tracking = PlayerTracking.start(this, services);
 
-        PingAdapter adapter = PingAdapterSelector.select(serverVersion);
-        adapter.enable(this, services);
+        PingAdapter selectedAdapter = PingAdapterSelector.select(serverVersion);
+        adapter = selectedAdapter;
+        selectedAdapter.enable(this, services);
 
         PluginCommand command = Objects.requireNonNull(getCommand("privatemotd"), "plugin.yml command");
-        String platform = adapter.name() + " (Minecraft " + serverVersion + ')';
+        String platform = selectedAdapter.name() + " (Minecraft " + serverVersion + ')';
         Commands.register(command, services, getDescription().getVersion(), platform);
 
         getLogger().info("Using the " + platform + " adapter with the \"" + configuration.activeProfile().name()
@@ -88,6 +90,10 @@ public final class PrivateMOTD extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        PingAdapter currentAdapter = adapter;
+        if (currentAdapter != null) {
+            currentAdapter.disable();
+        }
         PlayerTracking currentTracking = tracking;
         if (currentTracking != null) {
             currentTracking.stop();

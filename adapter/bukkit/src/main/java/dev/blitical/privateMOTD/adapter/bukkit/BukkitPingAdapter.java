@@ -1,14 +1,20 @@
 package dev.blitical.privateMOTD.adapter.bukkit;
 
 import dev.blitical.privateMOTD.adapter.PingAdapter;
+import dev.blitical.privateMOTD.adapter.bukkit.network.NetworkInstaller;
+import dev.blitical.privateMOTD.adapter.netty.NetworkLayer;
 import dev.blitical.privateMOTD.core.PrivateMotdServices;
 import org.bukkit.plugin.Plugin;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 /**
- * Every Bukkit-based server from 1.8.8 that is not Paper 1.20.6+, built only on {@code ServerListPingEvent}.
+ * Every Bukkit-based server from 1.8.8 that is not Paper 1.20.6+. {@code ServerListPingEvent} sets the MOTD; the
+ * network layer ignores pings and edits the rest of the status response.
  */
 public final class BukkitPingAdapter implements PingAdapter {
+
+    private @Nullable NetworkLayer network;
 
     @Override
     public @NotNull String name() {
@@ -17,7 +23,19 @@ public final class BukkitPingAdapter implements PingAdapter {
 
     @Override
     public void enable(@NotNull Plugin plugin, @NotNull PrivateMotdServices services) {
-        BukkitPingListener listener = new BukkitPingListener(services.pings(), services.messages().renderer());
+        BukkitPingListener listener = new BukkitPingListener(services);
         plugin.getServer().getPluginManager().registerEvents(listener, plugin);
+
+        NetworkLayer layer = new NetworkLayer(services, true);
+        network = layer;
+        NetworkInstaller.install(plugin, layer);
+    }
+
+    @Override
+    public void disable() {
+        NetworkLayer layer = network;
+        if (layer != null) {
+            layer.uninstall();
+        }
     }
 }

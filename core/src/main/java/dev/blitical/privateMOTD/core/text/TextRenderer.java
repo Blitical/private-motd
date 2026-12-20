@@ -42,7 +42,14 @@ public final class TextRenderer {
     }
 
     public @NotNull String legacy(@NotNull Component component) {
-        return (hexColors ? LEGACY_HEX : LEGACY).serialize(component);
+        return legacy(component, true);
+    }
+
+    /**
+     * @param clientHexColors whether the receiving client understands hex colors (1.16+, protocol 735)
+     */
+    public @NotNull String legacy(@NotNull Component component, boolean clientHexColors) {
+        return (hexColors && clientHexColors ? LEGACY_HEX : LEGACY).serialize(component);
     }
 
     /**

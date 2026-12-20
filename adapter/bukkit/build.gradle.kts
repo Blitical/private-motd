@@ -3,7 +3,7 @@ plugins {
 }
 
 dependencies {
-    api(projects.core)
+    api(projects.adapterNetty)
     // The oldest API we compile against defines the binary floor; newer servers stay compatible.
     compileOnly(libs.spigot.api.legacy) {
         isTransitive = false

@@ -4,6 +4,7 @@ import dev.blitical.privateMOTD.core.address.KnownAddressRegistry;
 import dev.blitical.privateMOTD.core.config.ConfigurationManager;
 import dev.blitical.privateMOTD.core.config.ProfileSelector;
 import dev.blitical.privateMOTD.core.message.MessageFormatter;
+import dev.blitical.privateMOTD.core.ping.ConnectionContext;
 import dev.blitical.privateMOTD.core.ping.PingPlanner;
 import dev.blitical.privateMOTD.core.player.PlayerDirectory;
 import dev.blitical.privateMOTD.core.storage.Storage;
@@ -29,6 +30,7 @@ public final class PrivateMotdServices {
     private final @NotNull ServerAccess serverAccess;
     private final @NotNull TrustEvaluator trust;
     private final @NotNull PingPlanner pings;
+    private final @NotNull ConnectionContext connections = new ConnectionContext();
 
     private PrivateMotdServices(@NotNull Builder builder) {
         this.configuration = Objects.requireNonNull(builder.configuration, "configuration");
@@ -80,6 +82,13 @@ public final class PrivateMotdServices {
 
     public @NotNull PingPlanner pings() {
         return pings;
+    }
+
+    /**
+     * @return the handshake of the connection the current network thread is processing
+     */
+    public @NotNull ConnectionContext connections() {
+        return connections;
     }
 
     public static final class Builder {
