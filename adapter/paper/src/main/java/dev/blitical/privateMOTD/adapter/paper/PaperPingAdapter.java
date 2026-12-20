@@ -1,6 +1,7 @@
 package dev.blitical.privateMOTD.adapter.paper;
 
 import dev.blitical.privateMOTD.adapter.PingAdapter;
+import dev.blitical.privateMOTD.core.address.KnownAddressRegistry;
 import org.bukkit.plugin.Plugin;
 import org.jetbrains.annotations.NotNull;
 
@@ -15,6 +16,6 @@ public final class PaperPingAdapter implements PingAdapter {
     }
 
     @Override
-    public void enable(@NotNull Plugin plugin) {
+    public void enable(@NotNull Plugin plugin, @NotNull KnownAddressRegistry knownAddresses) {
     }
 }
