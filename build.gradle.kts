@@ -2,6 +2,7 @@ import xyz.jpenilla.runpaper.task.RunServer
 
 plugins {
     id("privatemotd.legacy-java")
+    alias(libs.plugins.shadow)
     alias(libs.plugins.run.paper)
 }
 
@@ -26,6 +27,19 @@ fun javaRuntimeFor(minecraftVersion: String): Int {
 }
 
 tasks {
+    jar {
+        archiveClassifier = "plain"
+    }
+
+    shadowJar {
+        archiveClassifier = ""
+        mergeServiceFiles()
+    }
+
+    assemble {
+        dependsOn(shadowJar)
+    }
+
     withType<RunServer>().configureEach {
         jvmArgs("-Xms2G", "-Xmx2G", "-Dcom.mojang.eula.agree=true")
         systemProperty("disable.watchdog", true)
@@ -46,7 +60,7 @@ tasks {
             group = "run paper"
             description = "Runs a Paper $minecraftVersion test server with this plugin."
             minecraftVersion(minecraftVersion)
-            pluginJars(jar.flatMap { it.archiveFile })
+            pluginJars(shadowJar.flatMap { it.archiveFile })
             runDirectory = layout.projectDirectory.dir("run/$minecraftVersion")
             javaLauncher = project.javaToolchains.launcherFor {
                 languageVersion = JavaLanguageVersion.of(javaRuntimeFor(minecraftVersion))
