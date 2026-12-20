@@ -1,6 +1,9 @@
 package dev.blitical.privateMOTD.adapter.bukkit.command;
 
+import dev.blitical.privateMOTD.adapter.bukkit.command.subcommand.CheckSubcommand;
 import dev.blitical.privateMOTD.adapter.bukkit.command.subcommand.HelpSubcommand;
+import dev.blitical.privateMOTD.adapter.bukkit.command.subcommand.ManualTrustAction;
+import dev.blitical.privateMOTD.adapter.bukkit.command.subcommand.ManualTrustSubcommand;
 import dev.blitical.privateMOTD.adapter.bukkit.command.subcommand.ProfileSubcommand;
 import dev.blitical.privateMOTD.adapter.bukkit.command.subcommand.ProfilesSubcommand;
 import dev.blitical.privateMOTD.adapter.bukkit.command.subcommand.ReloadSubcommand;
@@ -29,7 +32,11 @@ public final class Commands {
                 .register(new ReloadSubcommand(services.configuration()))
                 .register(new ProfileSubcommand(services.configuration(), services.profiles()))
                 .register(new ProfilesSubcommand(services.configuration()))
-                .register(new StatusSubcommand(services, version, platform));
+                .register(new StatusSubcommand(services, version, platform))
+                .register(new CheckSubcommand(services));
+        for (ManualTrustAction action : ManualTrustAction.values()) {
+            executor.register(new ManualTrustSubcommand(action, services.configuration(), services.players()));
+        }
 
         command.setExecutor(executor);
         command.setTabCompleter(executor);

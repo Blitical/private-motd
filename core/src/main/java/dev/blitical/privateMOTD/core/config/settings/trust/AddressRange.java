@@ -51,6 +51,20 @@ public final class AddressRange {
         return new AddressRange(trimmed, network, prefixLength);
     }
 
+    /**
+     * Parses a single IPv4 or IPv6 address without ever performing a DNS lookup.
+     *
+     * @throws IllegalArgumentException when the text is not an IP address
+     */
+    public static @NotNull InetAddress parseLiteral(@NotNull String text) {
+        String trimmed = Objects.requireNonNull(text, "text").trim();
+        try {
+            return InetAddress.getByAddress(parseAddress(trimmed));
+        } catch (UnknownHostException exception) {
+            throw notAnAddress(trimmed);
+        }
+    }
+
     static @NotNull List<AddressRange> readAll(@NotNull ConfigNode node, @NotNull String key) throws ConfigException {
         List<String> rawRanges = node.stringList(key);
         List<AddressRange> ranges = new ArrayList<>(rawRanges.size());

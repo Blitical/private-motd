@@ -23,7 +23,7 @@ final class StorageSetup {
         Storage storage;
         try {
             storage = JdbcStorage.create(settings, dataFolder);
-            initialize(storage);
+            storage.initialize();
             return storage;
         } catch (IllegalStateException | StorageException exception) {
             logger.log(Level.SEVERE, "Could not use " + settings.type() + " storage, so SQLite is used instead",
@@ -32,15 +32,10 @@ final class StorageSetup {
 
         storage = JdbcStorage.sqlite(dataFolder);
         try {
-            initialize(storage);
+            storage.initialize();
         } catch (StorageException exception) {
             logger.log(Level.SEVERE, "Could not set up SQLite storage either; nothing will be saved", exception);
         }
         return storage;
-    }
-
-    private static void initialize(@NotNull Storage storage) throws StorageException {
-        storage.pluginState().initialize();
-        storage.knownAddresses().initialize();
     }
 }

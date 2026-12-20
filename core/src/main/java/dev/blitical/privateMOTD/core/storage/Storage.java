@@ -1,6 +1,7 @@
 package dev.blitical.privateMOTD.core.storage;
 
 import dev.blitical.privateMOTD.core.address.KnownAddressRepository;
+import dev.blitical.privateMOTD.core.player.PlayerRepository;
 import org.jetbrains.annotations.NotNull;
 
 /**
@@ -13,4 +14,15 @@ public interface Storage {
     @NotNull KnownAddressRepository knownAddresses();
 
     @NotNull PluginStateRepository pluginState();
+
+    @NotNull PlayerRepository players();
+
+    /**
+     * Creates every table that does not exist yet. Blocks, so call it off the server thread or during startup.
+     */
+    default void initialize() throws StorageException {
+        pluginState().initialize();
+        knownAddresses().initialize();
+        players().initialize();
+    }
 }

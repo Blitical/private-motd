@@ -4,8 +4,12 @@ import dev.blitical.privateMOTD.core.address.KnownAddressRegistry;
 import dev.blitical.privateMOTD.core.config.ConfigurationManager;
 import dev.blitical.privateMOTD.core.config.ProfileSelector;
 import dev.blitical.privateMOTD.core.message.MessageFormatter;
+import dev.blitical.privateMOTD.core.player.PlayerDirectory;
 import dev.blitical.privateMOTD.core.storage.Storage;
+import dev.blitical.privateMOTD.core.trust.ServerAccess;
+import dev.blitical.privateMOTD.core.trust.TrustEvaluator;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Objects;
 
@@ -20,15 +24,23 @@ public final class PrivateMotdServices {
     private final @NotNull MessageFormatter messages;
     private final @NotNull Storage storage;
     private final @NotNull KnownAddressRegistry knownAddresses;
+    private final @NotNull PlayerDirectory players;
+    private final @NotNull ServerAccess serverAccess;
+    private final @NotNull TrustEvaluator trust;
 
-    public PrivateMotdServices(@NotNull ConfigurationManager configuration, @NotNull ProfileSelector profiles,
-            @NotNull MessageFormatter messages, @NotNull Storage storage,
-            @NotNull KnownAddressRegistry knownAddresses) {
-        this.configuration = Objects.requireNonNull(configuration, "configuration");
-        this.profiles = Objects.requireNonNull(profiles, "profiles");
-        this.messages = Objects.requireNonNull(messages, "messages");
-        this.storage = Objects.requireNonNull(storage, "storage");
-        this.knownAddresses = Objects.requireNonNull(knownAddresses, "knownAddresses");
+    private PrivateMotdServices(@NotNull Builder builder) {
+        this.configuration = Objects.requireNonNull(builder.configuration, "configuration");
+        this.profiles = Objects.requireNonNull(builder.profiles, "profiles");
+        this.messages = Objects.requireNonNull(builder.messages, "messages");
+        this.storage = Objects.requireNonNull(builder.storage, "storage");
+        this.knownAddresses = Objects.requireNonNull(builder.knownAddresses, "knownAddresses");
+        this.players = Objects.requireNonNull(builder.players, "players");
+        this.serverAccess = Objects.requireNonNull(builder.serverAccess, "serverAccess");
+        this.trust = Objects.requireNonNull(builder.trust, "trust");
+    }
+
+    public static @NotNull Builder builder() {
+        return new Builder();
     }
 
     public @NotNull ConfigurationManager configuration() {
@@ -49,5 +61,76 @@ public final class PrivateMotdServices {
 
     public @NotNull KnownAddressRegistry knownAddresses() {
         return knownAddresses;
+    }
+
+    public @NotNull PlayerDirectory players() {
+        return players;
+    }
+
+    public @NotNull ServerAccess serverAccess() {
+        return serverAccess;
+    }
+
+    public @NotNull TrustEvaluator trust() {
+        return trust;
+    }
+
+    public static final class Builder {
+
+        private @Nullable ConfigurationManager configuration;
+        private @Nullable ProfileSelector profiles;
+        private @Nullable MessageFormatter messages;
+        private @Nullable Storage storage;
+        private @Nullable KnownAddressRegistry knownAddresses;
+        private @Nullable PlayerDirectory players;
+        private @Nullable ServerAccess serverAccess;
+        private @Nullable TrustEvaluator trust;
+
+        private Builder() {
+        }
+
+        public @NotNull Builder configuration(@NotNull ConfigurationManager configuration) {
+            this.configuration = configuration;
+            return this;
+        }
+
+        public @NotNull Builder profiles(@NotNull ProfileSelector profiles) {
+            this.profiles = profiles;
+            return this;
+        }
+
+        public @NotNull Builder messages(@NotNull MessageFormatter messages) {
+            this.messages = messages;
+            return this;
+        }
+
+        public @NotNull Builder storage(@NotNull Storage storage) {
+            this.storage = storage;
+            return this;
+        }
+
+        public @NotNull Builder knownAddresses(@NotNull KnownAddressRegistry knownAddresses) {
+            this.knownAddresses = knownAddresses;
+            return this;
+        }
+
+        public @NotNull Builder players(@NotNull PlayerDirectory players) {
+            this.players = players;
+            return this;
+        }
+
+        public @NotNull Builder serverAccess(@NotNull ServerAccess serverAccess) {
+            this.serverAccess = serverAccess;
+            return this;
+        }
+
+        public @NotNull Builder trust(@NotNull TrustEvaluator trust) {
+            this.trust = trust;
+            return this;
+        }
+
+        public @NotNull PrivateMotdServices build() {
+            return new PrivateMotdServices(this);
+        }
     }
 }

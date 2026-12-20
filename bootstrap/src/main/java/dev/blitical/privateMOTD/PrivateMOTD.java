@@ -3,6 +3,7 @@ package dev.blitical.privateMOTD;
 import dev.blitical.privateMOTD.adapter.PingAdapter;
 import dev.blitical.privateMOTD.adapter.bukkit.command.Commands;
 import dev.blitical.privateMOTD.adapter.bukkit.config.BukkitYamlReader;
+import dev.blitical.privateMOTD.adapter.bukkit.tracking.PlayerTracking;
 import dev.blitical.privateMOTD.core.MinecraftVersion;
 import dev.blitical.privateMOTD.core.PrivateMotdServices;
 import dev.blitical.privateMOTD.core.address.KnownAddressRegistry;
@@ -10,11 +11,15 @@ import dev.blitical.privateMOTD.core.config.ConfigurationLoader;
 import dev.blitical.privateMOTD.core.config.ConfigurationManager;
 import dev.blitical.privateMOTD.core.config.ProfileSelector;
 import dev.blitical.privateMOTD.core.message.MessageFormatter;
+import dev.blitical.privateMOTD.core.player.PlayerDirectory;
 import dev.blitical.privateMOTD.core.storage.Storage;
 import dev.blitical.privateMOTD.core.storage.StorageException;
 import dev.blitical.privateMOTD.core.text.TextRenderer;
+import dev.blitical.privateMOTD.core.trust.ServerAccess;
+import dev.blitical.privateMOTD.core.trust.TrustEvaluator;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.nio.file.Path;
@@ -29,6 +34,7 @@ public final class PrivateMOTD extends JavaPlugin {
     private static final long STORAGE_SHUTDOWN_SECONDS = 10;
 
     private @Nullable ExecutorService storageExecutor;
+    private @Nullable PlayerTracking tracking;
 
     @Override
     public void onEnable() {
@@ -47,11 +53,24 @@ public final class PrivateMOTD extends JavaPlugin {
 
         KnownAddressRegistry knownAddresses = new KnownAddressRegistry(storage.knownAddresses(), executor,
                 getLogger());
-        loadKnownAddresses(knownAddresses);
+        PlayerDirectory players = new PlayerDirectory(storage.players(), executor, getLogger());
+        loadRecords(knownAddresses, players);
 
+        ServerAccess serverAccess = new ServerAccess();
+        TrustEvaluator trust = new TrustEvaluator(configuration, players, knownAddresses, serverAccess,
+                System::currentTimeMillis);
         MessageFormatter messages = new MessageFormatter(new TextRenderer(serverVersion.isAtLeast(1, 16, 0)));
-        PrivateMotdServices services = new PrivateMotdServices(configuration, profiles, messages, storage,
-                knownAddresses);
+        PrivateMotdServices services = PrivateMotdServices.builder()
+                .configuration(configuration)
+                .profiles(profiles)
+                .messages(messages)
+                .storage(storage)
+                .knownAddresses(knownAddresses)
+                .players(players)
+                .serverAccess(serverAccess)
+                .trust(trust)
+                .build();
+        tracking = PlayerTracking.start(this, services);
 
         PingAdapter adapter = PingAdapterSelector.select(serverVersion);
         adapter.enable(this, services);
@@ -66,6 +85,11 @@ public final class PrivateMOTD extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        PlayerTracking currentTracking = tracking;
+        if (currentTracking != null) {
+            currentTracking.stop();
+        }
+
         ExecutorService executor = storageExecutor;
         if (executor == null) {
             return;
@@ -81,12 +105,13 @@ public final class PrivateMOTD extends JavaPlugin {
         }
     }
 
-    private void loadKnownAddresses(KnownAddressRegistry knownAddresses) {
+    private void loadRecords(@NotNull KnownAddressRegistry knownAddresses, @NotNull PlayerDirectory players) {
         try {
             knownAddresses.load();
+            players.load();
         } catch (StorageException exception) {
-            // Failing closed: an empty registry hides the MOTD from everyone rather than exposing it.
-            getLogger().log(Level.SEVERE, "Could not load known addresses; the MOTD stays hidden from everyone",
+            // Failing closed: without records nobody is trusted, which hides the MOTD rather than exposing it.
+            getLogger().log(Level.SEVERE, "Could not load player records; only trusted addresses see the MOTD",
                     exception);
         }
     }

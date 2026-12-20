@@ -3,6 +3,7 @@ package dev.blitical.privateMOTD.core.storage.jdbc;
 import dev.blitical.privateMOTD.core.address.KnownAddressRepository;
 import dev.blitical.privateMOTD.core.config.settings.MySqlSettings;
 import dev.blitical.privateMOTD.core.config.settings.StorageSettings;
+import dev.blitical.privateMOTD.core.player.PlayerRepository;
 import dev.blitical.privateMOTD.core.storage.PluginStateRepository;
 import dev.blitical.privateMOTD.core.storage.Storage;
 import org.jetbrains.annotations.NotNull;
@@ -17,11 +18,13 @@ public final class JdbcStorage implements Storage {
     private final @NotNull String name;
     private final @NotNull KnownAddressRepository knownAddresses;
     private final @NotNull PluginStateRepository pluginState;
+    private final @NotNull PlayerRepository players;
 
     private JdbcStorage(@NotNull String name, @NotNull ConnectionProvider connections, @NotNull SqlDialect dialect) {
         this.name = name;
         this.knownAddresses = new JdbcKnownAddressRepository(connections, dialect);
         this.pluginState = new JdbcPluginStateRepository(connections, dialect);
+        this.players = new JdbcPlayerRepository(connections, dialect);
     }
 
     /**
@@ -64,5 +67,10 @@ public final class JdbcStorage implements Storage {
     @Override
     public @NotNull PluginStateRepository pluginState() {
         return pluginState;
+    }
+
+    @Override
+    public @NotNull PlayerRepository players() {
+        return players;
     }
 }

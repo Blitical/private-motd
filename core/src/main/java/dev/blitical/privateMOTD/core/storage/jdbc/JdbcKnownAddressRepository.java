@@ -77,6 +77,18 @@ public final class JdbcKnownAddressRepository implements KnownAddressRepository 
     }
 
     @Override
+    public void deleteOlderThan(long cutoffMillis) throws StorageException {
+        String delete = "DELETE FROM " + TABLE + " WHERE last_seen < ?";
+        try (Connection connection = connections.open();
+                PreparedStatement statement = connection.prepareStatement(delete)) {
+            statement.setLong(1, cutoffMillis);
+            statement.executeUpdate();
+        } catch (SQLException exception) {
+            throw new StorageException("Could not delete expired known addresses", exception);
+        }
+    }
+
+    @Override
     public void deleteByPlayer(@NotNull UUID playerId) throws StorageException {
         String delete = "DELETE FROM " + TABLE + " WHERE player_id = ?";
         try (Connection connection = connections.open();

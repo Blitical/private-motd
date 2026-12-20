@@ -18,4 +18,9 @@ public interface KnownAddressRepository {
     void save(@NotNull KnownAddress knownAddress) throws StorageException;
 
     void deleteByPlayer(@NotNull UUID playerId) throws StorageException;
+
+    /**
+     * Deletes every address last used before {@code cutoffMillis}.
+     */
+    void deleteOlderThan(long cutoffMillis) throws StorageException;
 }

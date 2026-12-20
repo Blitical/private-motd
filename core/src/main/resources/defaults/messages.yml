@@ -27,6 +27,11 @@ command:
       profile: "Show or switch the active profile"
       profiles: "List every profile"
       status: "Show what PrivateMOTD is doing"
+      trust: "Trust a player who has joined before"
+      untrust: "Stop trusting a player manually"
+      deny: "Never trust a player or their addresses"
+      undeny: "Remove a player's manual denial"
+      check: "Explain whether a player or address is trusted"
 
 reload:
   # <profile>
@@ -52,3 +57,50 @@ status:
   profile: "<dark_gray> » </dark_gray><gray>Active profile: <white><profile></white>"
   # <storage>
   storage: "<dark_gray> » </dark_gray><gray>Storage: <white><storage></white>"
+  # <players>, <addresses>
+  records: "<dark_gray> » </dark_gray><gray>Known players: <white><players></white>, known addresses: <white><addresses></white>"
+
+trust:
+  # <player> in all of these
+  unknown_player: "<prefix><red><white><player></white> has never joined, so there is no record of them."
+  trusted: "<prefix><green><white><player></white> is now trusted manually."
+  untrusted: "<prefix><green><white><player></white> is no longer trusted manually."
+  denied: "<prefix><green><white><player></white> is now denied, along with their addresses."
+  undenied: "<prefix><green><white><player></white> is no longer denied."
+  # <setting>: the config.yml option that is turned off
+  setting_disabled: "<prefix><yellow>Note: <white><setting></white> is off in config.yml, so this has no effect until it is turned on."
+
+check:
+  # <address>, <result>, <reason>
+  address: "<prefix><gray><white><address></white> is <result> <dark_gray>(<reason>)"
+  # <input>
+  invalid_address: "<prefix><red><white><input></white> is not an IP address."
+  # <player>, <result>, <reason>
+  player: "<prefix><gray><white><player></white> is <result> <dark_gray>(<reason>)"
+  # <address>, <age>
+  player_address: "<dark_gray> » </dark_gray><white><address></white> <gray>last joined from <white><age></white> ago"
+  no_addresses: "<dark_gray> » </dark_gray><gray>No known addresses."
+  trusted: "<green>trusted</green>"
+  untrusted: "<red>not trusted</red>"
+  # Why an address is or is not trusted. <detail>: the matching range, hostname, player or number of players
+  reasons:
+    denied_address: "listed in deny.addresses as <detail>"
+    banned_address: "the address is banned"
+    trusted_address: "listed in trust.addresses as <detail>"
+    trusted_hostname: "connected through <detail>"
+    unknown_address: "no player has joined from it recently"
+    shared_address: "<detail> players share it"
+    # <player_reason>: one of player_reasons below
+    trusted_player: "<detail> joined from it: <player_reason>"
+    untrusted_player: "<detail> joined from it: <player_reason>"
+  # Why a player is or is not trusted
+  player_reasons:
+    denied_banned: "banned"
+    denied_manually: "denied manually"
+    whitelisted: "whitelisted"
+    operator: "an operator"
+    permission: "has the privatemotd.trusted permission"
+    manually_trusted: "trusted manually"
+    joined: "has joined before"
+    not_enough_playtime: "not enough playtime yet"
+    no_rule: "no trust rule matches"

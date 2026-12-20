@@ -44,5 +44,8 @@ public final class StatusSubcommand implements Subcommand {
         context.reply(MessageKey.STATUS_PROFILE,
                 Placeholder.unparsed("profile", services.configuration().activeProfile().name()));
         context.reply(MessageKey.STATUS_STORAGE, Placeholder.unparsed("storage", services.storage().name()));
+        context.reply(MessageKey.STATUS_RECORDS,
+                Placeholder.unparsed("players", String.valueOf(services.players().size())),
+                Placeholder.unparsed("addresses", String.valueOf(services.knownAddresses().size())));
     }
 }

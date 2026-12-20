@@ -2,8 +2,13 @@ package dev.blitical.privateMOTD.core.address;
 
 import dev.blitical.privateMOTD.core.storage.StorageException;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.net.InetAddress;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -14,17 +19,20 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 
 /**
- * In-memory view of the known addresses, so pings never touch the database.
+ * In-memory view of which players joined from which addresses and when, so pings never touch the database. Writes
+ * apply immediately and are saved in order on {@code writeExecutor}, which must be single-threaded.
  */
 public final class KnownAddressRegistry {
 
     private final @NotNull KnownAddressRepository repository;
     private final @NotNull Executor writeExecutor;
     private final @NotNull Logger logger;
-    private final @NotNull ConcurrentMap<String, Set<UUID>> playersByAddress = new ConcurrentHashMap<>();
+    private final @NotNull ConcurrentMap<String, ConcurrentMap<UUID, Long>> lastSeenByAddress =
+            new ConcurrentHashMap<>();
+    private final @NotNull ConcurrentMap<UUID, String> latestAddressByPlayer = new ConcurrentHashMap<>();
 
     public KnownAddressRegistry(@NotNull KnownAddressRepository repository, @NotNull Executor writeExecutor,
-                                @NotNull Logger logger) {
+            @NotNull Logger logger) {
         this.repository = Objects.requireNonNull(repository, "repository");
         this.writeExecutor = Objects.requireNonNull(writeExecutor, "writeExecutor");
         this.logger = Objects.requireNonNull(logger, "logger");
@@ -32,17 +40,44 @@ public final class KnownAddressRegistry {
 
     public void load() throws StorageException {
         for (KnownAddress knownAddress : repository.loadAll()) {
-            addPlayer(knownAddress.address(), knownAddress.playerId());
+            put(knownAddress.address(), knownAddress.playerId(), knownAddress.lastSeenMillis());
         }
     }
 
-    public boolean isKnown(@NotNull InetAddress address) {
-        return playersByAddress.containsKey(address.getHostAddress());
+    /**
+     * @return the players seen at the address and when each last joined from it; a live read-only view
+     */
+    public @NotNull Map<UUID, Long> playersAt(@NotNull String address) {
+        Map<UUID, Long> players = lastSeenByAddress.get(address);
+        return players == null ? Collections.<UUID, Long>emptyMap() : Collections.unmodifiableMap(players);
     }
 
-    public void remember(@NotNull InetAddress address, @NotNull UUID playerId) {
-        KnownAddress knownAddress = new KnownAddress(address.getHostAddress(), playerId, System.currentTimeMillis());
-        addPlayer(knownAddress.address(), playerId);
+    public @Nullable String latestAddress(@NotNull UUID playerId) {
+        return latestAddressByPlayer.get(playerId);
+    }
+
+    /**
+     * @return every address the player joined from and when they last did; scans every address, so keep it to
+     *         commands
+     */
+    public @NotNull Map<String, Long> addressesOf(@NotNull UUID playerId) {
+        Map<String, Long> addresses = new HashMap<>();
+        for (Map.Entry<String, ConcurrentMap<UUID, Long>> entry : lastSeenByAddress.entrySet()) {
+            Long lastSeen = entry.getValue().get(playerId);
+            if (lastSeen != null) {
+                addresses.put(entry.getKey(), lastSeen);
+            }
+        }
+        return addresses;
+    }
+
+    public int size() {
+        return lastSeenByAddress.size();
+    }
+
+    public void remember(@NotNull InetAddress address, @NotNull UUID playerId, long nowMillis) {
+        KnownAddress knownAddress = new KnownAddress(address.getHostAddress(), playerId, nowMillis);
+        put(knownAddress.address(), playerId, nowMillis);
 
         writeExecutor.execute(() -> {
             try {
@@ -54,12 +89,10 @@ public final class KnownAddressRegistry {
     }
 
     public void forget(@NotNull UUID playerId) {
-        for (String address : playersByAddress.keySet()) {
-            playersByAddress.computeIfPresent(address, (ignored, players) -> {
-                players.remove(playerId);
-                return players.isEmpty() ? null : players;
-            });
+        for (String address : lastSeenByAddress.keySet()) {
+            removePlayer(address, playerId);
         }
+        latestAddressByPlayer.remove(playerId);
 
         writeExecutor.execute(() -> {
             try {
@@ -70,11 +103,51 @@ public final class KnownAddressRegistry {
         });
     }
 
-    private void addPlayer(@NotNull String address, @NotNull UUID playerId) {
-        playersByAddress.compute(address, (ignored, players) -> {
-            Set<UUID> addressPlayers = players == null ? ConcurrentHashMap.newKeySet() : players;
-            addressPlayers.add(playerId);
-            return addressPlayers;
+    /**
+     * Forgets every address last used before {@code cutoffMillis}.
+     */
+    public void forgetOlderThan(long cutoffMillis) {
+        Set<UUID> lostLatestAddress = new HashSet<>();
+        for (Map.Entry<String, ConcurrentMap<UUID, Long>> entry : lastSeenByAddress.entrySet()) {
+            for (Map.Entry<UUID, Long> sighting : entry.getValue().entrySet()) {
+                if (sighting.getValue() < cutoffMillis) {
+                    removePlayer(entry.getKey(), sighting.getKey());
+                    if (latestAddressByPlayer.remove(sighting.getKey(), entry.getKey())) {
+                        lostLatestAddress.add(sighting.getKey());
+                    }
+                }
+            }
+        }
+
+        // A player whose latest address expired falls back to their newest remaining one.
+        for (UUID playerId : lostLatestAddress) {
+            for (Map.Entry<String, Long> address : addressesOf(playerId).entrySet()) {
+                put(address.getKey(), playerId, address.getValue());
+            }
+        }
+
+        writeExecutor.execute(() -> {
+            try {
+                repository.deleteOlderThan(cutoffMillis);
+            } catch (StorageException exception) {
+                logger.log(Level.WARNING, "Could not delete expired known addresses", exception);
+            }
+        });
+    }
+
+    private void put(@NotNull String address, @NotNull UUID playerId, long lastSeenMillis) {
+        lastSeenByAddress.computeIfAbsent(address, ignored -> new ConcurrentHashMap<>())
+                .merge(playerId, lastSeenMillis, Math::max);
+        latestAddressByPlayer.merge(playerId, address, (current, candidate) -> {
+            Long currentSeen = playersAt(current).get(playerId);
+            return currentSeen == null || lastSeenMillis >= currentSeen ? candidate : current;
+        });
+    }
+
+    private void removePlayer(@NotNull String address, @NotNull UUID playerId) {
+        lastSeenByAddress.computeIfPresent(address, (ignored, players) -> {
+            players.remove(playerId);
+            return players.isEmpty() ? null : players;
         });
     }
 }
