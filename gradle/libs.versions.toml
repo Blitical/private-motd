@@ -1,10 +1,12 @@
 [versions]
 spigot-legacy = "1.8.8-R0.1-SNAPSHOT"
+paper-modern = "1.20.6-R0.1-SNAPSHOT"
 jetbrains-annotations = "26.1.0"
 run-paper = "3.2.0"
 
 [libraries]
 spigot-api-legacy = { module = "org.spigotmc:spigot-api", version.ref = "spigot-legacy" }
+paper-api-modern = { module = "io.papermc.paper:paper-api", version.ref = "paper-modern" }
 jetbrains-annotations = { module = "org.jetbrains:annotations", version.ref = "jetbrains-annotations" }
 
 [plugins]

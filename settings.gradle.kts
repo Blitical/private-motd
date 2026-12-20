@@ -16,3 +16,8 @@ dependencyResolutionManagement {
 }
 
 include("core", "bootstrap")
+
+listOf("bukkit", "paper").forEach { adapter ->
+    include("adapter-$adapter")
+    project(":adapter-$adapter").projectDir = file("adapter/$adapter")
+}

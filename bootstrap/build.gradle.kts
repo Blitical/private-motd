@@ -4,6 +4,8 @@ plugins {
 
 dependencies {
     implementation(projects.core)
+    implementation(projects.adapterBukkit)
+    implementation(projects.adapterPaper)
     compileOnly(libs.spigot.api.legacy) {
         isTransitive = false
     }
