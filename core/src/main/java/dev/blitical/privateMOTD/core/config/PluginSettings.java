@@ -1,0 +1,58 @@
+package dev.blitical.privateMOTD.core.config;
+
+import dev.blitical.privateMOTD.core.config.settings.NetworkSettings;
+import dev.blitical.privateMOTD.core.config.settings.StorageSettings;
+import dev.blitical.privateMOTD.core.config.settings.trust.TrustSettings;
+import org.jetbrains.annotations.NotNull;
+
+import java.util.Objects;
+
+/**
+ * Everything in config.yml: the settings that stay the same whichever profile is active.
+ */
+public final class PluginSettings {
+
+    public static final int CONFIG_VERSION = 1;
+
+    private final @NotNull String defaultProfile;
+    private final @NotNull TrustSettings trust;
+    private final @NotNull NetworkSettings network;
+    private final @NotNull StorageSettings storage;
+
+    public PluginSettings(@NotNull String defaultProfile, @NotNull TrustSettings trust,
+            @NotNull NetworkSettings network, @NotNull StorageSettings storage) {
+        this.defaultProfile = Objects.requireNonNull(defaultProfile, "defaultProfile");
+        this.trust = Objects.requireNonNull(trust, "trust");
+        this.network = Objects.requireNonNull(network, "network");
+        this.storage = Objects.requireNonNull(storage, "storage");
+    }
+
+    public static @NotNull PluginSettings read(@NotNull ConfigNode root) throws ConfigException {
+        root.warnUnknownKeys("config_version", "default_profile", "trust", "network", "storage");
+
+        int configVersion = root.integer("config_version");
+        if (configVersion != CONFIG_VERSION) {
+            throw root.error("config_version", "this version of PrivateMOTD reads config_version " + CONFIG_VERSION
+                    + ", not " + configVersion);
+        }
+
+        return new PluginSettings(root.string("default_profile", "default"), TrustSettings.read(root.section("trust")),
+                NetworkSettings.read(root.section("network")), StorageSettings.read(root.section("storage")));
+    }
+
+    public @NotNull String defaultProfile() {
+        return defaultProfile;
+    }
+
+    public @NotNull TrustSettings trust() {
+        return trust;
+    }
+
+    public @NotNull NetworkSettings network() {
+        return network;
+    }
+
+    public @NotNull StorageSettings storage() {
+        return storage;
+    }
+}

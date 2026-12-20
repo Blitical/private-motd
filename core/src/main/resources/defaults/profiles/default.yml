@@ -1,0 +1,58 @@
+# ┌───────────────────────────────────────────────────────────────────────────┐
+# │ Default profile                                                           │
+# └───────────────────────────────────────────────────────────────────────────┘
+#
+# A profile decides what trusted and untrusted pings see. Each .yml file in this
+# folder is one profile, named after the file. Switch with /privatemotd profile <name>.
+#
+# Anything you leave out is sent as the server normally would.
+# All text uses MiniMessage: https://docs.advntr.dev/minimessage/format.html
+# Legacy color codes also work, for compatibility: &a, &l, ... and hex colors as &#rrggbb.
+#
+# Available settings, for both "trusted" and "untrusted":
+#
+#   ping: ANSWER | IGNORE
+#     ANSWER - reply to the ping (the default)
+#     IGNORE - never reply, so the server looks switched off
+#
+#   motd:
+#     A list of complete MOTDs (up to two lines each). Each ping picks one at random, by weight.
+#     - "One line MOTD"
+#     - text: |-
+#         <gold>First line
+#         <gray>Second line
+#       weight: 5          (optional, 1 by default: higher is picked more often)
+#
+#   players:
+#     count: REAL | HIDDEN   HIDDEN shows "???" instead of the player count
+#     hover:                 the lines shown when hovering over the player count;
+#       - "<red>Line"        leave it out for the real players, or use [] to show nothing
+#
+#   version:
+#     text: "<red>Maintenance"   shown in place of the player count
+
+# Pings from the addresses of trusted players.
+trusted:
+  motd:
+    - text: |-
+        <gold>A Minecraft Server
+        <gray>Welcome back!
+      weight: 99
+    - text: "<rainbow>Protected by PrivateMOTD"
+      weight: 1
+  players:
+    hover:
+      - ""
+      - "<red>Protected by PrivateMOTD"
+      - ""
+
+# Pings from everyone else: port scanners, strangers, and players you have not trusted yet.
+untrusted:
+  ping: IGNORE
+
+  # Used when ping is ANSWER, or on servers that cannot ignore pings.
+  motd:
+    - "A Minecraft Server"
+  players:
+    count: HIDDEN
+    hover: []

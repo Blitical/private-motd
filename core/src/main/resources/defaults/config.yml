@@ -1,0 +1,140 @@
+# ┌───────────────────────────────────────────────────────────────────────────┐
+# │        _____      _            _       __  __  ____ _______ _____         │
+# │       |  __ \    (_)          | |     |  \/  |/ __ \__   __|  __ \        │
+# │       | |__) | __ ___   ____ _| |_ ___| \  / | |  | | | |  | |  | |       │
+# │       |  ___/ '__| \ \ / / _` | __/ _ \ |\/| | |  | | | |  | |  | |       │
+# │       | |   | |  | |\ V / (_| | ||  __/ |  | | |__| | | |  | |__| |       │
+# │       |_|   |_|  |_| \_/ \__,_|\__\___|_|  |_|\____/  |_|  |_____/        │
+# │                                                                           │
+# │                  Your server. Your hardware. Your rules.                  │
+# └───────────────────────────────────────────────────────────────────────────┘
+#
+# This file holds the settings that stay the same whichever profile is active.
+# What pings actually see (MOTD, player count, ...) lives in the profiles/ folder.
+# Apply changes with /privatemotd reload.
+
+# Do not change this. It lets future versions of PrivateMOTD update this file safely.
+config_version: 1
+
+# The profile that is active when the server starts, a file in the profiles/ folder (without ".yml").
+# Switch profiles in-game with /privatemotd profile <name>.
+default_profile: default
+
+# ─── Trust ────────────────────────────────────────────────────────────────────
+# A ping is "trusted" when it comes from a trusted source, and no deny rule applies.
+# Pings only carry an IP address, so players are matched by the addresses they have joined from.
+trust:
+  # A player is trusted if ANY of these apply.
+  players:
+    # Players on the vanilla whitelist (/whitelist add <player>).
+    whitelist: true
+
+    # Server operators (/op <player>).
+    operators: true
+
+    # Players who have the `privatemotd.trusted` permission. Checked when they join,
+    # and every few minutes while they are online.
+    permission: false
+
+    # Players trusted with /privatemotd trust <player>.
+    manual: true
+
+    # Anyone who has joined the server.
+    # Useful without a whitelist: scanners still see nothing, but everyone who has actually played does.
+    joined: false
+
+    # With joined, how many minutes someone must have played before they are trusted. 0 for none.
+    min_playtime_minutes: 0
+
+  # Pings from these addresses are always trusted, such as your LAN or an uptime monitor.
+  # Single addresses and CIDR ranges both work, for IPv4 and IPv6.
+  addresses:
+    - "127.0.0.1"
+    # - "192.168.0.0/16"
+    # - "::1"
+
+  # Pings that connect through one of these hostnames are always trusted, even before a player's first join.
+  # Point an unguessable subdomain at your server and share it only with your players, for example
+  # k7f2.play.example.com. Scanners connect to your raw IP address, so they never use it.
+  # Tip: a wildcard DNS record (*.play.example.com) makes the subdomain much harder to discover.
+  hostnames: [ ]
+  #  - "k7f2.play.example.com"
+
+  # A ping is untrusted if ANY of these apply, regardless whatever the rules above say.
+  deny:
+    # Banned players (/ban <player>), even if they are still whitelisted.
+    banned_players: false
+
+    # Banned addresses (/ban-ip <address>).
+    banned_addresses: true
+
+    # Players denied with /privatemotd deny <player>.
+    manual: true
+
+    # Addresses that are never trusted. Single addresses and CIDR ranges both work.
+    addresses: [ ]
+    #  - "203.0.113.0/24"
+
+  # Which of a player's addresses are trusted:
+  #   LATEST - only the address they last joined from
+  #   ALL    - every address they have joined from
+  player_addresses: LATEST
+
+  # Forget addresses nobody has joined from in this many days. 0 keeps them forever.
+  # IP addresses get reassigned, so an old address may now belong to a stranger.
+  forget_after_days: 30
+
+  # When several accounts have joined from the same address (a household, a school, a VPN):
+  #   ANY  - trust the address if any of those accounts is trusted
+  #   ALL  - trust it only if every one of those accounts is trusted
+  #   NONE - never trust it through players, for servers that expect one player per address
+  #          (addresses listed under "addresses" or reached through "hostnames" are still trusted)
+  shared_addresses: ANY
+
+# ─── Network ──────────────────────────────────────────────────────────────────
+network:
+  # Logins from untrusted addresses whose username is not whitelisted:
+  #   ALLOW  - let the server handle them (it kicks them with "You are not whitelisted")
+  #   IGNORE - never reply, as if nothing is there
+  untrusted_logins: IGNORE
+
+  # Ignored connections are held open without a reply, so the server looks switched off.
+  # These limits stop a flood of connections from tying up the server: once a limit is reached,
+  # further ignored connections are closed straight away instead of being held.
+  ignored_connections:
+    # How many seconds each ignored connection is held before it is closed (1 to 300).
+    timeout_seconds: 30
+
+    # The most ignored connections held at once from a single address (1 to 1000).
+    max_per_address: 4
+
+    # The most ignored connections held at once in total (1 to 100000).
+    max_total: 256
+
+  # Look up unknown usernames with Mojang to recognize whitelisted players who changed their name.
+  # Only needed for 1.8-1.18 clients joining from a new address after a rename: newer clients send
+  # their UUID, which never changes. Lookups are refused while Mojang cannot be reached.
+  username_lookup:
+    enabled: false
+
+    # The most lookups sent to Mojang per minute (1 to 60). Mojang rate-limits these requests,
+    # so random usernames from scanners must not be able to use up the allowance.
+    max_per_minute: 20
+
+    # How many minutes a lookup result is remembered, including "no such player" (1 to 10080).
+    cache_minutes: 60
+
+# ─── Storage ──────────────────────────────────────────────────────────────────
+# Where known player addresses are saved. Restart the server after changing this.
+storage:
+  # SQLITE - a file in this folder, nothing to set up
+  # MYSQL  - a MySQL or MariaDB server, for sharing between servers
+  type: SQLITE
+
+  # Only used when type is MYSQL.
+  mysql:
+    host: localhost
+    port: 3306
+    database: privatemotd
+    username: root
+    password: ""

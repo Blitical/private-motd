@@ -1,0 +1,44 @@
+package dev.blitical.privateMOTD.core.config;
+
+import dev.blitical.privateMOTD.core.config.profile.Profile;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+
+/**
+ * One fully loaded and validated snapshot: config.yml plus every resolved profile.
+ */
+public final class Configuration {
+
+    private final @NotNull PluginSettings settings;
+    private final @NotNull Map<String, Profile> profiles;
+
+    Configuration(@NotNull PluginSettings settings, @NotNull Map<String, Profile> profiles) {
+        this.settings = Objects.requireNonNull(settings, "settings");
+        this.profiles = Collections.unmodifiableMap(new LinkedHashMap<>(Objects.requireNonNull(profiles, "profiles")));
+        if (!this.profiles.containsKey(settings.defaultProfile())) {
+            throw new IllegalArgumentException("Missing default profile " + settings.defaultProfile());
+        }
+    }
+
+    public @NotNull PluginSettings settings() {
+        return settings;
+    }
+
+    public @Nullable Profile profile(@NotNull String name) {
+        return profiles.get(name);
+    }
+
+    public @NotNull Profile defaultProfile() {
+        return Objects.requireNonNull(profiles.get(settings.defaultProfile()));
+    }
+
+    public @NotNull Set<String> profileNames() {
+        return profiles.keySet();
+    }
+}

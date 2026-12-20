@@ -1,17 +1,21 @@
 package dev.blitical.privateMOTD;
 
 import dev.blitical.privateMOTD.adapter.PingAdapter;
+import dev.blitical.privateMOTD.adapter.bukkit.config.BukkitYamlReader;
 import dev.blitical.privateMOTD.core.MinecraftVersion;
+import dev.blitical.privateMOTD.core.PrivateMotdServices;
 import dev.blitical.privateMOTD.core.address.KnownAddressRegistry;
+import dev.blitical.privateMOTD.core.address.KnownAddressRepository;
+import dev.blitical.privateMOTD.core.config.ConfigurationLoader;
+import dev.blitical.privateMOTD.core.config.ConfigurationManager;
+import dev.blitical.privateMOTD.core.config.settings.StorageSettings;
 import dev.blitical.privateMOTD.core.storage.StorageException;
-import dev.blitical.privateMOTD.core.storage.jdbc.DriverManagerConnectionProvider;
-import dev.blitical.privateMOTD.core.storage.jdbc.JdbcKnownAddressRepository;
-import dev.blitical.privateMOTD.core.storage.jdbc.SqlDialect;
+import dev.blitical.privateMOTD.core.storage.jdbc.KnownAddressRepositories;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.io.File;
+import java.nio.file.Path;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -25,11 +29,21 @@ public final class PrivateMOTD extends JavaPlugin {
 
     @Override
     public void onEnable() {
+        Path dataFolder = getDataFolder().toPath();
+        ConfigurationLoader loader = new ConfigurationLoader(dataFolder, new BukkitYamlReader(), getLogger());
+        ConfigurationManager configuration = new ConfigurationManager(loader, getLogger());
+        configuration.load(null);
+
+        StorageSettings storage = configuration.settings().storage();
+        KnownAddressRegistry knownAddresses = createKnownAddressRegistry(storage, dataFolder);
+        PrivateMotdServices services = new PrivateMotdServices(configuration, knownAddresses);
+
         MinecraftVersion serverVersion = MinecraftVersion.parse(getServer().getBukkitVersion());
         PingAdapter adapter = PingAdapterSelector.select(serverVersion);
+        adapter.enable(this, services);
 
-        adapter.enable(this, createKnownAddressRegistry());
-        getLogger().info("Using the " + adapter.name() + " adapter for Minecraft " + serverVersion);
+        getLogger().info("Using the " + adapter.name() + " adapter for Minecraft " + serverVersion
+                + " with the \"" + configuration.activeProfile().name() + "\" profile");
     }
 
     @Override
@@ -49,20 +63,21 @@ public final class PrivateMOTD extends JavaPlugin {
         }
     }
 
-    private @NotNull KnownAddressRegistry createKnownAddressRegistry() {
-        File dataFolder = getDataFolder();
-        if (!dataFolder.isDirectory() && !dataFolder.mkdirs()) {
-            getLogger().severe("Could not create " + dataFolder);
-        }
-
+    private @NotNull KnownAddressRegistry createKnownAddressRegistry(@NotNull StorageSettings storage,
+            @NotNull Path dataFolder) {
         ExecutorService executor = Executors.newSingleThreadExecutor(task -> new Thread(task, "PrivateMOTD Storage"));
         storageExecutor = executor;
 
-        DriverManagerConnectionProvider connections =
-                DriverManagerConnectionProvider.sqlite(new File(dataFolder, "known-addresses.db"));
-        JdbcKnownAddressRepository repository = new JdbcKnownAddressRepository(connections, SqlDialect.SQLITE);
-        KnownAddressRegistry registry = new KnownAddressRegistry(repository, executor, getLogger());
+        KnownAddressRepository repository;
+        try {
+            repository = KnownAddressRepositories.create(storage, dataFolder);
+        } catch (IllegalStateException exception) {
+            getLogger().log(Level.SEVERE, "Could not use " + storage.type() + " storage, so SQLite is used instead",
+                    exception);
+            repository = KnownAddressRepositories.sqlite(dataFolder);
+        }
 
+        KnownAddressRegistry registry = new KnownAddressRegistry(repository, executor, getLogger());
         try {
             registry.load();
         } catch (StorageException exception) {
