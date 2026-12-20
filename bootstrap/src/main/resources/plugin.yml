@@ -1,0 +1,7 @@
+name: PrivateMOTD
+version: '${version}'
+main: dev.blitical.privateMOTD.PrivateMOTD
+# 1.13 is the lowest value that opts out of legacy-material mode; older servers ignore the key
+# and newer servers accept older values. Never raise it past the oldest supported version.
+api-version: '1.13'
+load: STARTUP
