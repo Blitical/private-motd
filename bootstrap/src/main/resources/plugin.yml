@@ -1,7 +1,22 @@
 name: PrivateMOTD
 version: '${version}'
 main: dev.blitical.privateMOTD.PrivateMOTD
+description: Hide your server's MOTD from port scanners and strangers.
 # 1.13 is the lowest value that opts out of legacy-material mode; older servers ignore the key
 # and newer servers accept older values. Never raise it past the oldest supported version.
 api-version: '1.13'
 load: STARTUP
+
+commands:
+  privatemotd:
+    description: Manage PrivateMOTD
+    usage: /<command> help
+    aliases: [pmotd]
+
+permissions:
+  privatemotd.admin:
+    description: Use every /privatemotd command
+    default: op
+  privatemotd.trusted:
+    description: Trusted by PrivateMOTD when trust.players.permission is enabled
+    default: false

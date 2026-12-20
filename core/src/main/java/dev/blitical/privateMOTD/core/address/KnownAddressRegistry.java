@@ -31,7 +31,6 @@ public final class KnownAddressRegistry {
     }
 
     public void load() throws StorageException {
-        repository.initialize();
         for (KnownAddress knownAddress : repository.loadAll()) {
             addPlayer(knownAddress.address(), knownAddress.playerId());
         }

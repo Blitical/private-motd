@@ -3,22 +3,31 @@ package dev.blitical.privateMOTD.core.storage.jdbc;
 import dev.blitical.privateMOTD.core.address.KnownAddressRepository;
 import dev.blitical.privateMOTD.core.config.settings.MySqlSettings;
 import dev.blitical.privateMOTD.core.config.settings.StorageSettings;
+import dev.blitical.privateMOTD.core.storage.PluginStateRepository;
+import dev.blitical.privateMOTD.core.storage.Storage;
 import org.jetbrains.annotations.NotNull;
 
 import java.nio.file.Path;
 import java.util.Objects;
 
-public final class KnownAddressRepositories {
+public final class JdbcStorage implements Storage {
 
-    private static final String SQLITE_FILE = "known-addresses.db";
+    private static final String SQLITE_FILE = "privatemotd.db";
 
-    private KnownAddressRepositories() {
+    private final @NotNull String name;
+    private final @NotNull KnownAddressRepository knownAddresses;
+    private final @NotNull PluginStateRepository pluginState;
+
+    private JdbcStorage(@NotNull String name, @NotNull ConnectionProvider connections, @NotNull SqlDialect dialect) {
+        this.name = name;
+        this.knownAddresses = new JdbcKnownAddressRepository(connections, dialect);
+        this.pluginState = new JdbcPluginStateRepository(connections, dialect);
     }
 
     /**
      * @throws IllegalStateException when the server bundles no driver for the configured database
      */
-    public static @NotNull KnownAddressRepository create(@NotNull StorageSettings settings, @NotNull Path dataFolder) {
+    public static @NotNull JdbcStorage create(@NotNull StorageSettings settings, @NotNull Path dataFolder) {
         Objects.requireNonNull(settings, "settings");
         Objects.requireNonNull(dataFolder, "dataFolder");
 
@@ -29,16 +38,31 @@ public final class KnownAddressRepositories {
                 MySqlSettings mysql = Objects.requireNonNull(settings.mysql(), "mysql");
                 DriverManagerConnectionProvider connections = DriverManagerConnectionProvider.mysql(mysql.host(),
                         mysql.port(), mysql.database(), mysql.username(), mysql.password());
-                return new JdbcKnownAddressRepository(connections, SqlDialect.MYSQL);
+                return new JdbcStorage("MySQL", connections, SqlDialect.MYSQL);
             default:
                 throw new IllegalStateException("Unsupported storage type " + settings.type());
         }
     }
 
-    public static @NotNull KnownAddressRepository sqlite(@NotNull Path dataFolder) {
+    public static @NotNull JdbcStorage sqlite(@NotNull Path dataFolder) {
         Objects.requireNonNull(dataFolder, "dataFolder");
         DriverManagerConnectionProvider connections =
                 DriverManagerConnectionProvider.sqlite(dataFolder.resolve(SQLITE_FILE).toFile());
-        return new JdbcKnownAddressRepository(connections, SqlDialect.SQLITE);
+        return new JdbcStorage("SQLite", connections, SqlDialect.SQLITE);
+    }
+
+    @Override
+    public @NotNull String name() {
+        return name;
+    }
+
+    @Override
+    public @NotNull KnownAddressRepository knownAddresses() {
+        return knownAddresses;
+    }
+
+    @Override
+    public @NotNull PluginStateRepository pluginState() {
+        return pluginState;
     }
 }

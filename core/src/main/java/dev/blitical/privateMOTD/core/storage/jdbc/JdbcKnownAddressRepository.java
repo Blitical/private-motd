@@ -11,7 +11,9 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
@@ -19,13 +21,15 @@ import java.util.UUID;
 public final class JdbcKnownAddressRepository implements KnownAddressRepository {
 
     private static final String TABLE = "privatemotd_known_addresses";
+    private static final List<String> KEY_COLUMNS = Arrays.asList("address", "player_id");
+    private static final List<String> VALUE_COLUMNS = Collections.singletonList("last_seen");
 
     private final @NotNull ConnectionProvider connections;
-    private final @NotNull SqlDialect dialect;
+    private final @NotNull String upsert;
 
     public JdbcKnownAddressRepository(@NotNull ConnectionProvider connections, @NotNull SqlDialect dialect) {
         this.connections = Objects.requireNonNull(connections, "connections");
-        this.dialect = Objects.requireNonNull(dialect, "dialect");
+        this.upsert = Objects.requireNonNull(dialect, "dialect").upsert(TABLE, KEY_COLUMNS, VALUE_COLUMNS);
     }
 
     @Override
@@ -62,7 +66,7 @@ public final class JdbcKnownAddressRepository implements KnownAddressRepository 
     @Override
     public void save(@NotNull KnownAddress knownAddress) throws StorageException {
         try (Connection connection = connections.open();
-                PreparedStatement statement = connection.prepareStatement(dialect.upsert(TABLE))) {
+                PreparedStatement statement = connection.prepareStatement(upsert)) {
             statement.setString(1, knownAddress.address());
             statement.setString(2, knownAddress.playerId().toString());
             statement.setLong(3, knownAddress.lastSeenMillis());

@@ -2,21 +2,46 @@ package dev.blitical.privateMOTD.core.storage.jdbc;
 
 import org.jetbrains.annotations.NotNull;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
 /**
  * Only the upsert differs between databases. Both forms run on the old drivers bundled with 1.8.8 servers.
  */
 public enum SqlDialect {
-    SQLITE("INSERT OR REPLACE INTO %s (address, player_id, last_seen) VALUES (?, ?, ?)"),
-    MYSQL("INSERT INTO %s (address, player_id, last_seen) VALUES (?, ?, ?) "
-            + "ON DUPLICATE KEY UPDATE last_seen = VALUES(last_seen)");
+    SQLITE {
+        @Override
+        @NotNull String upsert(@NotNull String table, @NotNull List<String> keyColumns,
+                @NotNull List<String> valueColumns) {
+            return "INSERT OR REPLACE INTO " + table + insertColumns(keyColumns, valueColumns);
+        }
+    },
+    MYSQL {
+        @Override
+        @NotNull String upsert(@NotNull String table, @NotNull List<String> keyColumns,
+                @NotNull List<String> valueColumns) {
+            List<String> updates = new ArrayList<>(valueColumns.size());
+            for (String column : valueColumns) {
+                updates.add(column + " = VALUES(" + column + ')');
+            }
+            return "INSERT INTO " + table + insertColumns(keyColumns, valueColumns)
+                    + " ON DUPLICATE KEY UPDATE " + String.join(", ", updates);
+        }
+    };
 
-    private final @NotNull String upsertTemplate;
+    /**
+     * Builds a statement that inserts a row, or replaces the values of the row with the same key. Parameters are
+     * the key columns followed by the value columns.
+     */
+    abstract @NotNull String upsert(@NotNull String table, @NotNull List<String> keyColumns,
+            @NotNull List<String> valueColumns);
 
-    SqlDialect(@NotNull String upsertTemplate) {
-        this.upsertTemplate = upsertTemplate;
-    }
-
-    @NotNull String upsert(@NotNull String table) {
-        return String.format(upsertTemplate, table);
+    private static @NotNull String insertColumns(@NotNull List<String> keyColumns,
+            @NotNull List<String> valueColumns) {
+        List<String> columns = new ArrayList<>(keyColumns);
+        columns.addAll(valueColumns);
+        String placeholders = String.join(", ", Collections.nCopies(columns.size(), "?"));
+        return " (" + String.join(", ", columns) + ") VALUES (" + placeholders + ')';
     }
 }
