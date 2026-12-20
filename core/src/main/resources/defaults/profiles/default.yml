@@ -8,6 +8,7 @@
 # Anything you leave out is sent as the server normally would.
 # All text uses MiniMessage: https://docs.advntr.dev/minimessage/format.html
 # Legacy color codes also work, for compatibility: &a, &l, ... and hex colors as &#rrggbb.
+# <online> and <max> show the player counts.
 #
 # Available settings, for both "trusted" and "untrusted":
 #
@@ -30,6 +31,9 @@
 #
 #   version:
 #     text: "<red>Maintenance"   shown in place of the player count
+#
+# Spigot and Paper before 1.20.6 can only change the MOTD and hide the player count, until
+# the network layer is enabled.
 
 # Pings from the addresses of trusted players.
 trusted:

@@ -17,5 +17,7 @@ public final class BukkitPingAdapter implements PingAdapter {
 
     @Override
     public void enable(@NotNull Plugin plugin, @NotNull PrivateMotdServices services) {
+        BukkitPingListener listener = new BukkitPingListener(services.pings(), services.messages().renderer());
+        plugin.getServer().getPluginManager().registerEvents(listener, plugin);
     }
 }

@@ -11,6 +11,7 @@ import dev.blitical.privateMOTD.core.config.ConfigurationLoader;
 import dev.blitical.privateMOTD.core.config.ConfigurationManager;
 import dev.blitical.privateMOTD.core.config.ProfileSelector;
 import dev.blitical.privateMOTD.core.message.MessageFormatter;
+import dev.blitical.privateMOTD.core.ping.PingPlanner;
 import dev.blitical.privateMOTD.core.player.PlayerDirectory;
 import dev.blitical.privateMOTD.core.storage.Storage;
 import dev.blitical.privateMOTD.core.storage.StorageException;
@@ -59,7 +60,8 @@ public final class PrivateMOTD extends JavaPlugin {
         ServerAccess serverAccess = new ServerAccess();
         TrustEvaluator trust = new TrustEvaluator(configuration, players, knownAddresses, serverAccess,
                 System::currentTimeMillis);
-        MessageFormatter messages = new MessageFormatter(new TextRenderer(serverVersion.isAtLeast(1, 16, 0)));
+        TextRenderer renderer = new TextRenderer(serverVersion.isAtLeast(1, 16, 0));
+        MessageFormatter messages = new MessageFormatter(renderer);
         PrivateMotdServices services = PrivateMotdServices.builder()
                 .configuration(configuration)
                 .profiles(profiles)
@@ -69,6 +71,7 @@ public final class PrivateMOTD extends JavaPlugin {
                 .players(players)
                 .serverAccess(serverAccess)
                 .trust(trust)
+                .pings(new PingPlanner(configuration, trust, renderer))
                 .build();
         tracking = PlayerTracking.start(this, services);
 

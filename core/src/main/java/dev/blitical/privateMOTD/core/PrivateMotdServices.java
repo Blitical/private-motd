@@ -4,6 +4,7 @@ import dev.blitical.privateMOTD.core.address.KnownAddressRegistry;
 import dev.blitical.privateMOTD.core.config.ConfigurationManager;
 import dev.blitical.privateMOTD.core.config.ProfileSelector;
 import dev.blitical.privateMOTD.core.message.MessageFormatter;
+import dev.blitical.privateMOTD.core.ping.PingPlanner;
 import dev.blitical.privateMOTD.core.player.PlayerDirectory;
 import dev.blitical.privateMOTD.core.storage.Storage;
 import dev.blitical.privateMOTD.core.trust.ServerAccess;
@@ -27,6 +28,7 @@ public final class PrivateMotdServices {
     private final @NotNull PlayerDirectory players;
     private final @NotNull ServerAccess serverAccess;
     private final @NotNull TrustEvaluator trust;
+    private final @NotNull PingPlanner pings;
 
     private PrivateMotdServices(@NotNull Builder builder) {
         this.configuration = Objects.requireNonNull(builder.configuration, "configuration");
@@ -37,6 +39,7 @@ public final class PrivateMotdServices {
         this.players = Objects.requireNonNull(builder.players, "players");
         this.serverAccess = Objects.requireNonNull(builder.serverAccess, "serverAccess");
         this.trust = Objects.requireNonNull(builder.trust, "trust");
+        this.pings = Objects.requireNonNull(builder.pings, "pings");
     }
 
     public static @NotNull Builder builder() {
@@ -75,6 +78,10 @@ public final class PrivateMotdServices {
         return trust;
     }
 
+    public @NotNull PingPlanner pings() {
+        return pings;
+    }
+
     public static final class Builder {
 
         private @Nullable ConfigurationManager configuration;
@@ -85,6 +92,7 @@ public final class PrivateMotdServices {
         private @Nullable PlayerDirectory players;
         private @Nullable ServerAccess serverAccess;
         private @Nullable TrustEvaluator trust;
+        private @Nullable PingPlanner pings;
 
         private Builder() {
         }
@@ -126,6 +134,11 @@ public final class PrivateMotdServices {
 
         public @NotNull Builder trust(@NotNull TrustEvaluator trust) {
             this.trust = trust;
+            return this;
+        }
+
+        public @NotNull Builder pings(@NotNull PingPlanner pings) {
+            this.pings = pings;
             return this;
         }
 
