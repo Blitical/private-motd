@@ -2,6 +2,8 @@
 spigot-legacy = "1.8.8-R0.1-SNAPSHOT"
 paper-modern = "1.20.6-R0.1-SNAPSHOT"
 jetbrains-annotations = "26.1.0"
+junit = "5.14.5"
+snakeyaml = "2.7"
 run-paper = "3.2.0"
 shadow = "9.6.1"
 
@@ -9,6 +11,11 @@ shadow = "9.6.1"
 spigot-api-legacy = { module = "org.spigotmc:spigot-api", version.ref = "spigot-legacy" }
 paper-api-modern = { module = "io.papermc.paper:paper-api", version.ref = "paper-modern" }
 jetbrains-annotations = { module = "org.jetbrains:annotations", version.ref = "jetbrains-annotations" }
+junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
+junit-jupiter = { module = "org.junit.jupiter:junit-jupiter" }
+junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher" }
+# Tests only: production YAML parsing goes through each platform's own reader.
+snakeyaml = { module = "org.yaml:snakeyaml", version.ref = "snakeyaml" }
 
 [plugins]
 run-paper = { id = "xyz.jpenilla.run-paper", version.ref = "run-paper" }
