@@ -143,8 +143,9 @@ schedule:
 # ─── Storage ──────────────────────────────────────────────────────────────────
 # Where known player addresses are saved. Restart the server after changing this.
 storage:
-  # SQLITE - a file in this folder, nothing to set up
-  # MYSQL  - a MySQL or MariaDB server, for sharing between servers
+  # SQLITE  - a file in this folder, nothing to set up (Velocity saves plain files instead)
+  # MYSQL   - a MySQL server, for sharing between servers
+  # MARIADB - a MariaDB server, for sharing between servers
   type: SQLITE
 
   # Servers sharing a database share players and addresses, and pick up each other's changes within seconds. Each
@@ -152,7 +153,7 @@ storage:
   # saved in server-id.txt. Up to 40 letters, digits, "-" and "_".
   server_name: ""
 
-  # Only used when type is MYSQL.
+  # Only used when type is MYSQL or MARIADB.
   mysql:
     host: localhost
     port: 3306

@@ -93,7 +93,22 @@ expected:
 - The `whitelist`, `operators`, `banned_players` and `banned_addresses` trust and deny rules.
     - Use `manual`, `permission`, `joined`, `trust.addresses` and `trust.hostnames` instead.
 - `untrusted_logins`, which only applies while a whitelist is on. Untrusted pings are still ignored.
-- Database records are saved as files in `plugins/privatemotd/data/` *(as velocity bundles no JDBC drivers)*.
+- With the default `SQLITE` storage, records are saved as files in `plugins/privatemotd/data/` instead *(as Velocity
+  bundles no SQLite driver)*. However, `MYSQL` and `MARIADB` work as usual.
+
+## 🤝 Sharing between servers
+
+PrivateMOTD can now support sharing the following between servers:
+- Known addresses
+- Players
+- Playtime
+- `/pmotd trust` and `/pmotd deny` player lists
+
+To enable this, set `storage.type` to `MYSQL` or `MARIADB` **on every server** and point them to the same database. 
+
+By default, each server keeps its own active profile. Give servers the same `storage.server_name` in the config to switch their profile together.
+
+⚠️ If the database can not be reached while a server starts, that server uses its own local storage until it is restarted.
 
 ## ⚠️ Limits
 
@@ -119,6 +134,7 @@ PrivateMOTD makes a server look switched off. It cannot make the port disappear.
 - This outputs two files inside of `build/libs/`:
     - `PrivateMOTD-1.0.0.jar` - The paper/bukkit plugin
     - `PrivateMOTD-Velocity-1.0.0.jar` - The velocity plugin
+- Both include [MariaDB Connector/J](https://github.com/mariadb-corporation/mariadb-connector-j) (LGPL 2.1 or later).
 - You can test with:
     - `./gradlew runServer` (latest)
     - `./gradlew runServer-1.8.8` (version-specific)

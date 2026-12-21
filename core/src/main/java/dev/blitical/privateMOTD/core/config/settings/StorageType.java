@@ -12,6 +12,20 @@
 package dev.blitical.privateMOTD.core.config.settings;
 
 public enum StorageType {
-    SQLITE,
-    MYSQL
+    SQLITE(false),
+    MYSQL(true),
+    MARIADB(true);
+
+    private final boolean remote;
+
+    StorageType(boolean remote) {
+        this.remote = remote;
+    }
+
+    /**
+     * @return whether the data lives on a database server, which needs the {@code mysql} settings
+     */
+    public boolean remote() {
+        return remote;
+    }
 }

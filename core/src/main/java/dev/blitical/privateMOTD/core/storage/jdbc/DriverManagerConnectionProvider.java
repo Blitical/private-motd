@@ -11,6 +11,7 @@
 
 package dev.blitical.privateMOTD.core.storage.jdbc;
 
+import dev.blitical.privateMOTD.core.config.settings.MySqlSettings;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.File;
@@ -23,7 +24,7 @@ import java.util.Objects;
 import java.util.Properties;
 
 /**
- * Opens connections through drivers the server already bundles, so the plugin ships none of its own.
+ * Opens connections through drivers the server already bundles.
  */
 public final class DriverManagerConnectionProvider implements ConnectionProvider {
 
@@ -31,8 +32,6 @@ public final class DriverManagerConnectionProvider implements ConnectionProvider
     // Connector/J 8+ renamed its driver; 1.8.8-era servers still bundle the 5.x name.
     private static final List<String> MYSQL_DRIVERS =
             Arrays.asList("com.mysql.cj.jdbc.Driver", "com.mysql.jdbc.Driver");
-    private static final int CONNECT_TIMEOUT_MILLIS = 5000;
-    private static final int READ_TIMEOUT_MILLIS = 10_000;
 
     private final @NotNull String url;
     private final @NotNull Properties properties;
@@ -52,19 +51,14 @@ public final class DriverManagerConnectionProvider implements ConnectionProvider
                 new Properties());
     }
 
-    public static @NotNull DriverManagerConnectionProvider mysql(@NotNull String host, int port,
-            @NotNull String database, @NotNull String username, @NotNull String password) {
-        Objects.requireNonNull(host, "host");
-        Objects.requireNonNull(database, "database");
-        String url = "jdbc:mysql://" + host + ':' + port + '/' + database;
-        Properties properties = new Properties();
-        properties.setProperty("user", Objects.requireNonNull(username, "username"));
-        properties.setProperty("password", Objects.requireNonNull(password, "password"));
-        // Without these an unreachable database blocks startup and shutdown for as long as the system allows.
-        properties.setProperty("connectTimeout", String.valueOf(CONNECT_TIMEOUT_MILLIS));
-        properties.setProperty("socketTimeout", String.valueOf(READ_TIMEOUT_MILLIS));
+    /**
+     * @throws IllegalStateException when the server bundles no MySQL driver, as on proxies
+     */
+    public static @NotNull DriverManagerConnectionProvider mysql(@NotNull MySqlSettings settings) {
+        Objects.requireNonNull(settings, "settings");
+        Properties properties = settings.connectionProperties();
         properties.setProperty("rewriteBatchedStatements", "true");
-        return new DriverManagerConnectionProvider(MYSQL_DRIVERS, url, properties);
+        return new DriverManagerConnectionProvider(MYSQL_DRIVERS, "jdbc:mysql://" + settings.address(), properties);
     }
 
     @Override

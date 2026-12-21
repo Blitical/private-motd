@@ -14,6 +14,7 @@ package dev.blitical.privateMOTD.core.storage.jdbc;
 import dev.blitical.privateMOTD.core.address.KnownAddressRepository;
 import dev.blitical.privateMOTD.core.config.settings.MySqlSettings;
 import dev.blitical.privateMOTD.core.config.settings.StorageSettings;
+import dev.blitical.privateMOTD.core.config.settings.StorageType;
 import dev.blitical.privateMOTD.core.player.PlayerRepository;
 import dev.blitical.privateMOTD.core.storage.PluginStateRepository;
 import dev.blitical.privateMOTD.core.storage.Storage;
@@ -45,7 +46,7 @@ public final class JdbcStorage implements Storage {
     }
 
     /**
-     * @throws IllegalStateException when the server bundles no driver for the configured database
+     * @throws IllegalStateException when the server bundles no SQLite driver for {@link StorageType#SQLITE}
      */
     public static @NotNull JdbcStorage create(@NotNull StorageSettings settings, @NotNull Path dataFolder,
             @NotNull Logger logger) {
@@ -56,10 +57,11 @@ public final class JdbcStorage implements Storage {
             case SQLITE:
                 return sqlite(dataFolder, logger);
             case MYSQL:
-                MySqlSettings mysql = Objects.requireNonNull(settings.mysql(), "mysql");
-                DriverManagerConnectionProvider connections = DriverManagerConnectionProvider.mysql(mysql.host(),
-                        mysql.port(), mysql.database(), mysql.username(), mysql.password());
-                return new JdbcStorage("MySQL", true, connections, SqlDialect.MYSQL, logger);
+                return new JdbcStorage("MySQL", true, mysqlConnections(remoteSettings(settings)), SqlDialect.MYSQL,
+                        logger);
+            case MARIADB:
+                return new JdbcStorage("MariaDB", true, new MariaDbConnectionProvider(remoteSettings(settings)),
+                        SqlDialect.MYSQL, logger);
             default:
                 throw new IllegalStateException("Unsupported storage type " + settings.type());
         }
@@ -100,5 +102,17 @@ public final class JdbcStorage implements Storage {
     @Override
     public void close() {
         database.close();
+    }
+
+    private static @NotNull ConnectionProvider mysqlConnections(@NotNull MySqlSettings settings) {
+        try {
+            return DriverManagerConnectionProvider.mysql(settings);
+        } catch (IllegalStateException exception) {
+            return new MariaDbConnectionProvider(settings);
+        }
+    }
+
+    private static @NotNull MySqlSettings remoteSettings(@NotNull StorageSettings settings) {
+        return Objects.requireNonNull(settings.mysql(), "mysql");
     }
 }

@@ -20,7 +20,8 @@ import java.util.Objects;
 import java.util.regex.Pattern;
 
 /**
- * The {@code storage} section of config.yml. The MySQL settings are only read, and only required, for MySQL.
+ * The {@code storage} section of config.yml. The MySQL settings are only read, and only required, for MySQL
+ * and MariaDB.
  */
 public final class StorageSettings {
 
@@ -33,8 +34,8 @@ public final class StorageSettings {
     public StorageSettings(@NotNull StorageType type, @NotNull String serverName, @Nullable MySqlSettings mysql) {
         this.type = Objects.requireNonNull(type, "type");
         this.serverName = Objects.requireNonNull(serverName, "serverName");
-        if (type == StorageType.MYSQL && mysql == null) {
-            throw new IllegalArgumentException("MySQL storage needs MySQL settings");
+        if (type.remote() && mysql == null) {
+            throw new IllegalArgumentException(type + " storage needs MySQL settings");
         }
         this.mysql = mysql;
     }
@@ -47,7 +48,7 @@ public final class StorageSettings {
         if (!SERVER_NAME.matcher(serverName).matches()) {
             throw node.error("server_name", "may only use up to 40 letters, digits, '-' and '_'");
         }
-        MySqlSettings mysql = type == StorageType.MYSQL ? MySqlSettings.read(node.section("mysql")) : null;
+        MySqlSettings mysql = type.remote() ? MySqlSettings.read(node.section("mysql")) : null;
         return new StorageSettings(type, serverName, mysql);
     }
 
@@ -63,7 +64,7 @@ public final class StorageSettings {
     }
 
     /**
-     * @return the MySQL settings, never null when {@link #type()} is {@link StorageType#MYSQL}
+     * @return the MySQL settings, never null when {@link #type()} is {@link StorageType#remote()}
      */
     public @Nullable MySqlSettings mysql() {
         return mysql;

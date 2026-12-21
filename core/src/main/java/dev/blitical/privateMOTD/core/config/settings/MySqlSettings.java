@@ -16,11 +16,15 @@ import dev.blitical.privateMOTD.core.config.ConfigNode;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Objects;
+import java.util.Properties;
 
 /**
  * Deliberately has no {@code toString()}, so the password never ends up in a log.
  */
 public final class MySqlSettings {
+
+    private static final int CONNECT_TIMEOUT_MILLIS = 5000;
+    private static final int READ_TIMEOUT_MILLIS = 10_000;
 
     private final @NotNull String host;
     private final int port;
@@ -43,23 +47,23 @@ public final class MySqlSettings {
                 node.string("database"), node.string("username"), node.string("password", ""));
     }
 
-    public @NotNull String host() {
-        return host;
+    /**
+     * @return the part of a JDBC URL after the slashes
+     */
+    public @NotNull String address() {
+        return host + ':' + port + '/' + database;
     }
 
-    public int port() {
-        return port;
-    }
-
-    public @NotNull String database() {
-        return database;
-    }
-
-    public @NotNull String username() {
-        return username;
-    }
-
-    public @NotNull String password() {
-        return password;
+    /**
+     * @return new driver properties, with names both the MySQL and the MariaDB driver understand
+     */
+    public @NotNull Properties connectionProperties() {
+        Properties properties = new Properties();
+        properties.setProperty("user", username);
+        properties.setProperty("password", password);
+        // Without these an unreachable database blocks startup and shutdown for as long as the system allows.
+        properties.setProperty("connectTimeout", String.valueOf(CONNECT_TIMEOUT_MILLIS));
+        properties.setProperty("socketTimeout", String.valueOf(READ_TIMEOUT_MILLIS));
+        return properties;
     }
 }
