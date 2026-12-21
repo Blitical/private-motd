@@ -153,18 +153,16 @@ public final class KnownAddressRegistry implements RecordSync.Records {
      */
     public void forgetOlderThan(long cutoffMillis) {
         Set<UUID> lostLatestAddress = new HashSet<>();
-        for (Map.Entry<String, ConcurrentMap<UUID, Long>> entry : lastSeenByAddress.entrySet()) {
-            for (Map.Entry<UUID, Long> sighting : entry.getValue().entrySet()) {
-                if (sighting.getValue() < cutoffMillis) {
-                    removePlayer(entry.getKey(), sighting.getKey());
-                    if (latestAddressByPlayer.remove(sighting.getKey(), entry.getKey())) {
-                        lostLatestAddress.add(sighting.getKey());
-                    }
+        for (String address : lastSeenByAddress.keySet()) {
+            for (UUID playerId : removeOlderThan(address, cutoffMillis)) {
+                if (latestAddressByPlayer.remove(playerId, address)) {
+                    lostLatestAddress.add(playerId);
                 }
             }
         }
 
-        // A player whose latest address expired falls back to their newest remaining one.
+        // A player whose latest address expired falls back to their newest remaining one, which may be the same
+        // address when they joined from it again just now.
         for (UUID playerId : lostLatestAddress) {
             for (Map.Entry<String, Long> address : addressesOf(playerId).entrySet()) {
                 put(address.getKey(), playerId, address.getValue());
@@ -186,12 +184,30 @@ public final class KnownAddressRegistry implements RecordSync.Records {
     }
 
     private void put(@NotNull String address, @NotNull UUID playerId, long lastSeenMillis) {
-        lastSeenByAddress.computeIfAbsent(address, ignored -> new ConcurrentHashMap<>())
-                .merge(playerId, lastSeenMillis, Math::max);
+        // Added inside the lock of the address, as removing its last player drops the whole map.
+        lastSeenByAddress.compute(address, (ignored, current) -> {
+            ConcurrentMap<UUID, Long> players = current == null ? new ConcurrentHashMap<>() : current;
+            players.merge(playerId, lastSeenMillis, Math::max);
+            return players;
+        });
         latestAddressByPlayer.merge(playerId, address, (current, candidate) -> {
             Long currentSeen = playersAt(current).get(playerId);
             return currentSeen == null || lastSeenMillis >= currentSeen ? candidate : current;
         });
+    }
+
+    private @NotNull List<UUID> removeOlderThan(@NotNull String address, long cutoffMillis) {
+        List<UUID> removed = new ArrayList<>();
+        lastSeenByAddress.computeIfPresent(address, (ignored, players) -> {
+            for (Map.Entry<UUID, Long> sighting : players.entrySet()) {
+                if (sighting.getValue() < cutoffMillis) {
+                    players.remove(sighting.getKey());
+                    removed.add(sighting.getKey());
+                }
+            }
+            return players.isEmpty() ? null : players;
+        });
+        return removed;
     }
 
     private void removePlayer(@NotNull String address, @NotNull UUID playerId) {
