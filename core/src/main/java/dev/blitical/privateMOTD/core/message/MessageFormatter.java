@@ -7,7 +7,6 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 
@@ -22,11 +21,14 @@ public final class MessageFormatter {
         this.renderer = Objects.requireNonNull(renderer, "renderer");
     }
 
-    public @NotNull List<String> format(@NotNull Messages messages, @NotNull MessageKey key,
+    /**
+     * Renders a complete message, with {@code <prefix>} available. Messages written as lists keep their line breaks.
+     */
+    public @NotNull Component message(@NotNull Messages messages, @NotNull MessageKey key,
             @NotNull TagResolver... placeholders) {
         TagResolver resolver = TagResolver.resolver(Placeholder.parsed("prefix", messages.get(MessageKey.PREFIX)),
                 TagResolver.resolver(placeholders));
-        return Arrays.asList(renderer.legacy(messages.get(key), resolver).split("\n", -1));
+        return renderer.parse(messages.get(key), resolver);
     }
 
     /**

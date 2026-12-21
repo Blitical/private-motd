@@ -1,9 +1,8 @@
-package dev.blitical.privateMOTD.adapter.bukkit.command;
+package dev.blitical.privateMOTD.core.command;
 
 import dev.blitical.privateMOTD.core.message.MessageKey;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
-import org.bukkit.command.CommandSender;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
@@ -16,12 +15,12 @@ import java.util.Objects;
  */
 public final class CommandContext {
 
-    private final @NotNull CommandSender sender;
+    private final @NotNull CommandSource sender;
     private final @NotNull String label;
     private final @NotNull List<String> arguments;
     private final @NotNull Messenger messenger;
 
-    public CommandContext(@NotNull CommandSender sender, @NotNull String label, @NotNull List<String> arguments,
+    public CommandContext(@NotNull CommandSource sender, @NotNull String label, @NotNull List<String> arguments,
             @NotNull Messenger messenger) {
         this.sender = Objects.requireNonNull(sender, "sender");
         this.label = Objects.requireNonNull(label, "label");
@@ -29,7 +28,7 @@ public final class CommandContext {
         this.messenger = Objects.requireNonNull(messenger, "messenger");
     }
 
-    public @NotNull CommandSender sender() {
+    public @NotNull CommandSource sender() {
         return sender;
     }
 

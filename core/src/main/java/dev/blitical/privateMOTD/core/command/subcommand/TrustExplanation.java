@@ -1,6 +1,6 @@
-package dev.blitical.privateMOTD.adapter.bukkit.command.subcommand;
+package dev.blitical.privateMOTD.core.command.subcommand;
 
-import dev.blitical.privateMOTD.adapter.bukkit.command.Messenger;
+import dev.blitical.privateMOTD.core.command.Messenger;
 import dev.blitical.privateMOTD.core.message.MessageKey;
 import dev.blitical.privateMOTD.core.trust.PlayerTrust;
 import dev.blitical.privateMOTD.core.trust.PlayerTrustReason;

@@ -1,4 +1,4 @@
-package dev.blitical.privateMOTD.adapter.bukkit.command;
+package dev.blitical.privateMOTD.core.command;
 
 import dev.blitical.privateMOTD.core.message.MessageKey;
 import org.jetbrains.annotations.NotNull;

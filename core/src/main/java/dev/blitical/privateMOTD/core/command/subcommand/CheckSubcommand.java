@@ -1,7 +1,7 @@
-package dev.blitical.privateMOTD.adapter.bukkit.command.subcommand;
+package dev.blitical.privateMOTD.core.command.subcommand;
 
-import dev.blitical.privateMOTD.adapter.bukkit.command.CommandContext;
-import dev.blitical.privateMOTD.adapter.bukkit.command.Subcommand;
+import dev.blitical.privateMOTD.core.command.CommandContext;
+import dev.blitical.privateMOTD.core.command.Subcommand;
 import dev.blitical.privateMOTD.core.PrivateMotdServices;
 import dev.blitical.privateMOTD.core.config.settings.trust.AddressRange;
 import dev.blitical.privateMOTD.core.message.MessageKey;

@@ -1,0 +1,8 @@
+{
+  "id": "privatemotd",
+  "name": "PrivateMOTD",
+  "version": "${version}",
+  "description": "Hide your proxy's MOTD from port scanners and strangers.",
+  "dependencies": [],
+  "main": "dev.blitical.privateMOTD.velocity.PrivateMOTDVelocity"
+}

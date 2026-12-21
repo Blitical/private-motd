@@ -1,0 +1,43 @@
+package dev.blitical.privateMOTD.velocity;
+
+import com.velocitypowered.api.event.Subscribe;
+import com.velocitypowered.api.event.connection.DisconnectEvent;
+import com.velocitypowered.api.event.connection.PostLoginEvent;
+import com.velocitypowered.api.proxy.Player;
+import dev.blitical.privateMOTD.core.player.PlayerSessions;
+import org.jetbrains.annotations.NotNull;
+
+import java.util.Objects;
+
+/**
+ * Forwards logins and disconnects to {@link PlayerSessions}.
+ */
+final class VelocitySessionListener {
+
+    private final @NotNull PlayerSessions sessions;
+
+    VelocitySessionListener(@NotNull PlayerSessions sessions) {
+        this.sessions = Objects.requireNonNull(sessions, "sessions");
+    }
+
+    @Subscribe(priority = Short.MIN_VALUE)
+    public void onLogin(@NotNull PostLoginEvent event) {
+        startSession(event.getPlayer());
+    }
+
+    @Subscribe(priority = Short.MIN_VALUE)
+    public void onDisconnect(@NotNull DisconnectEvent event) {
+        sessions.quit(event.getPlayer().getUniqueId());
+    }
+
+    void startSession(@NotNull Player player) {
+        sessions.join(player.getUniqueId(), player.getUsername(), player.getRemoteAddress().getAddress(),
+                player.hasPermission(PlayerSessions.TRUSTED_PERMISSION));
+    }
+
+    void refreshPermissions(@NotNull Iterable<Player> players) {
+        for (Player player : players) {
+            sessions.refreshPermission(player.getUniqueId(), player.hasPermission(PlayerSessions.TRUSTED_PERMISSION));
+        }
+    }
+}

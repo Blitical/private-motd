@@ -17,7 +17,8 @@ import java.util.concurrent.atomic.AtomicInteger;
  */
 final class IgnoredConnections {
 
-    private static final String SERVER_TIMEOUT_HANDLER = "timeout";
+    // Bukkit servers and Velocity name their read timeout handlers differently.
+    private static final String[] SERVER_TIMEOUT_HANDLERS = {"timeout", "read-timeout"};
 
     private final @NotNull ConcurrentMap<InetAddress, Integer> perAddress = new ConcurrentHashMap<>();
     private final @NotNull AtomicInteger total = new AtomicInteger();
@@ -70,8 +71,10 @@ final class IgnoredConnections {
 
     private static void removeServerTimeout(@NotNull ChannelPipeline pipeline) {
         // The server's read timeout would otherwise close ignored connections before our own timeout.
-        if (pipeline.get(SERVER_TIMEOUT_HANDLER) != null) {
-            pipeline.remove(SERVER_TIMEOUT_HANDLER);
+        for (String name : SERVER_TIMEOUT_HANDLERS) {
+            if (pipeline.get(name) != null) {
+                pipeline.remove(name);
+            }
         }
     }
 }

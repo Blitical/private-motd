@@ -25,4 +25,10 @@ public interface Storage {
         knownAddresses().initialize();
         players().initialize();
     }
+
+    /**
+     * Saves anything still pending and releases the storage. Call it after the last write was submitted.
+     */
+    default void close() {
+    }
 }

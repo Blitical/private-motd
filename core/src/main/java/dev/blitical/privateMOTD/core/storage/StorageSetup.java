@@ -1,0 +1,64 @@
+package dev.blitical.privateMOTD.core.storage;
+
+import dev.blitical.privateMOTD.core.config.settings.StorageSettings;
+import dev.blitical.privateMOTD.core.config.settings.StorageType;
+import dev.blitical.privateMOTD.core.storage.file.FileStorage;
+import dev.blitical.privateMOTD.core.storage.jdbc.JdbcStorage;
+import org.jetbrains.annotations.NotNull;
+
+import java.nio.file.Path;
+import java.util.Objects;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+
+/**
+ * Opens the configured storage, falling back to SQLite and then to plain files when a database cannot be used.
+ */
+public final class StorageSetup {
+
+    private StorageSetup() {
+    }
+
+    /**
+     * @param sqliteAvailable whether the platform bundles an SQLite driver; proxies do not
+     */
+    public static @NotNull Storage open(@NotNull StorageSettings settings, @NotNull Path dataFolder,
+            @NotNull Logger logger, boolean sqliteAvailable) {
+        Objects.requireNonNull(settings, "settings");
+        Objects.requireNonNull(dataFolder, "dataFolder");
+        Objects.requireNonNull(logger, "logger");
+
+        boolean wantsSqlite = settings.type() == StorageType.SQLITE;
+        if (!wantsSqlite || sqliteAvailable) {
+            try {
+                Storage storage = JdbcStorage.create(settings, dataFolder);
+                storage.initialize();
+                return storage;
+            } catch (IllegalStateException | StorageException exception) {
+                logger.log(Level.SEVERE, "Could not use " + settings.type() + " storage", exception);
+            }
+        }
+
+        if (!wantsSqlite && sqliteAvailable) {
+            try {
+                Storage storage = JdbcStorage.sqlite(dataFolder);
+                storage.initialize();
+                logger.warning("Using SQLite storage instead");
+                return storage;
+            } catch (IllegalStateException | StorageException exception) {
+                logger.log(Level.SEVERE, "Could not use SQLite storage either", exception);
+            }
+        }
+
+        Storage storage = new FileStorage(dataFolder, logger);
+        try {
+            storage.initialize();
+            if (sqliteAvailable || !wantsSqlite) {
+                logger.warning("Saving data in plain files instead");
+            }
+        } catch (StorageException exception) {
+            logger.log(Level.SEVERE, "Could not set up file storage either; nothing will be saved", exception);
+        }
+        return storage;
+    }
+}

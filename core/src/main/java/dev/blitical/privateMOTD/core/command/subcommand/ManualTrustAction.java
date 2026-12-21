@@ -1,4 +1,4 @@
-package dev.blitical.privateMOTD.adapter.bukkit.command.subcommand;
+package dev.blitical.privateMOTD.core.command.subcommand;
 
 import dev.blitical.privateMOTD.core.config.settings.trust.TrustSettings;
 import dev.blitical.privateMOTD.core.message.MessageKey;

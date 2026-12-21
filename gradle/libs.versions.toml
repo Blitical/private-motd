@@ -1,6 +1,7 @@
 [versions]
 spigot-legacy = "1.8.8-R0.1-SNAPSHOT"
 paper-modern = "1.20.6-R0.1-SNAPSHOT"
+velocity = "4.4.1"
 jetbrains-annotations = "26.1.0"
 # Adventure 5 needs Java 21; 4.x is the last line that runs on the Java 8 floor.
 adventure = "4.26.1"
@@ -15,6 +16,7 @@ shadow = "9.6.1"
 [libraries]
 spigot-api-legacy = { module = "org.spigotmc:spigot-api", version.ref = "spigot-legacy" }
 paper-api-modern = { module = "io.papermc.paper:paper-api", version.ref = "paper-modern" }
+velocity-api = { module = "com.velocitypowered:velocity-api", version.ref = "velocity" }
 jetbrains-annotations = { module = "org.jetbrains:annotations", version.ref = "jetbrains-annotations" }
 adventure-bom = { module = "net.kyori:adventure-bom", version.ref = "adventure" }
 adventure-api = { module = "net.kyori:adventure-api" }

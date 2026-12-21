@@ -1,18 +1,17 @@
-package dev.blitical.privateMOTD.adapter.bukkit.command;
+package dev.blitical.privateMOTD.core.command;
 
 import dev.blitical.privateMOTD.core.PrivateMotdServices;
 import dev.blitical.privateMOTD.core.message.MessageKey;
 import dev.blitical.privateMOTD.core.message.Messages;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
-import org.bukkit.command.CommandSender;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
 import java.util.Objects;
 
 /**
- * Sends messages from messages.yml as {@code §} strings, which every server version accepts.
+ * Sends messages from messages.yml, always read from the configuration currently loaded.
  */
 public final class Messenger {
 
@@ -22,10 +21,8 @@ public final class Messenger {
         this.services = Objects.requireNonNull(services, "services");
     }
 
-    public void send(@NotNull CommandSender receiver, @NotNull MessageKey key, @NotNull TagResolver... placeholders) {
-        for (String line : services.messages().format(messages(), key, placeholders)) {
-            receiver.sendMessage(line);
-        }
+    public void send(@NotNull CommandSource receiver, @NotNull MessageKey key, @NotNull TagResolver... placeholders) {
+        receiver.sendMessage(services.messages().message(messages(), key, placeholders));
     }
 
     public @NotNull Component component(@NotNull MessageKey key, @NotNull TagResolver... placeholders) {

@@ -17,7 +17,7 @@ dependencyResolutionManagement {
 
 include("core", "bootstrap")
 
-listOf("netty", "bukkit", "paper").forEach { adapter ->
+listOf("netty", "bukkit", "paper", "velocity").forEach { adapter ->
     include("adapter-$adapter")
     project(":adapter-$adapter").projectDir = file("adapter/$adapter")
 }

@@ -3,7 +3,8 @@
 Hide your Minecraft server from port scanners and strangers. Players you trust see your real MOTD. Everyone else
 gets no reply at all, so the server looks switched off. You can also show them a decoy instead.
 
-One jar runs on **Spigot, Paper and their forks from 1.8.8 to 26.x**.
+One jar runs on **Spigot, Paper and their forks from 1.8.8 to 26.x**, and a second jar runs on the **Velocity**
+proxy.
 
 ## Features
 
@@ -19,11 +20,12 @@ One jar runs on **Spigot, Paper and their forks from 1.8.8 to 26.x**.
 - **MOTDs** in MiniMessage or legacy `&` codes, with hex colors, weighted random picks, `<online>`/`<max>`, and
   conditions on time, day, date and player count.
 - **Player count and hover** can be hidden (`???`) or replaced, and the version text can read "Maintenance".
-- **SQLite or MySQL** storage. Every message is configurable in `messages.yml`.
+- **SQLite or MySQL** storage, with plain files as a fallback. Every message is configurable in `messages.yml`.
 
 ## Installing
 
-1. Put `PrivateMOTD-<version>.jar` in your `plugins/` folder and restart the server.
+1. Put `PrivateMOTD-<version>.jar` in your `plugins/` folder and restart the server. On Velocity, use
+   `PrivateMOTD-Velocity-<version>.jar` instead; its files are in `plugins/privatemotd/`.
 2. Add your own address to `trust.addresses` in `plugins/PrivateMOTD/config.yml`, or join once while whitelisted.
 3. Run `/pmotd reload` after editing any file.
 
@@ -63,12 +65,24 @@ All commands need `privatemotd.admin` (operators by default). The alias is `/pmo
 |---|---|
 | Paper 1.20.6 to 26.x | Everything, through the Paper API plus the network layer |
 | Spigot, Paper and forks 1.8.8 to 1.20.4, and Spigot 1.20.6+ | Everything; hover lines, version text and hidden counts come from the network layer |
+| Velocity 4.4 | Everything except the rules a proxy has no data for (see below) |
 
 The network layer hooks into the server's own connection handling. If a future server version changes it beyond
 recognition, PrivateMOTD logs a warning and falls back to the server API. Pings are then answered, and only the MOTD
 and player count change on servers older than Paper 1.20.6.
 
 ViaVersion and ViaBackwards work. Hex colors are rounded to the nearest legacy color for clients older than 1.16.
+
+### On a Velocity proxy
+
+Install PrivateMOTD on the proxy rather than on the backend servers, because only the proxy sees players' real
+addresses. A proxy has no whitelist, operators or bans, so these parts do nothing there:
+
+- the `whitelist`, `operators`, `banned_players` and `banned_addresses` trust and deny rules. Use `manual`,
+  `permission`, `joined`, `trust.addresses` and `trust.hostnames` instead.
+- `untrusted_logins`, which only applies while a whitelist is on. Untrusted pings are still ignored.
+
+Velocity bundles no database drivers, so records are saved as files in `plugins/privatemotd/data/`.
 
 ## What it cannot hide
 
@@ -77,8 +91,9 @@ PrivateMOTD makes a server look switched off. It cannot make the port disappear.
 - **The TCP port still accepts connections.** A scanner can see that something is listening, just not that it is
   Minecraft. Use a firewall if the port itself must be hidden.
 - **Query and RCON are separate.** Turn off `enable-query` in `server.properties`, and keep RCON firewalled.
-- **Proxies.** Behind BungeeCord or Velocity, every connection comes from the proxy's address, so PrivateMOTD on
-  a backend server cannot tell players apart. The HAProxy PROXY protocol is not supported.
+- **Backend servers behind a proxy.** Every connection comes from the proxy's address, so PrivateMOTD on a backend
+  server cannot tell players apart. Install it on the Velocity proxy instead. BungeeCord and the HAProxy PROXY
+  protocol are not supported.
 - **Login Start is unauthenticated.** A stranger who knows the name or UUID of a whitelisted player gets as far as
   the authentication step, where the server answers. They still cannot join.
 - **New addresses start untrusted.** A trusted player on a new network sees nothing until they join once, unless
@@ -93,6 +108,7 @@ PrivateMOTD makes a server look switched off. It cannot make the port disappear.
 ./gradlew build
 ```
 
-The plugin jar is written to `build/libs/`. JDK 25 builds it; the output runs on Java 8 and newer. Run a test
-server with `./gradlew runServer` (latest) or `./gradlew runServer-1.8.8`, and likewise for `1.12.2`, `1.16.5`,
-`1.20.6` and `1.21.11`.
+Both jars are written to `build/libs/`. JDK 25 builds them; the server jar runs on Java 8 and newer, and the
+Velocity jar on Java 21 and newer. Run a test server with `./gradlew runServer` (latest) or
+`./gradlew runServer-1.8.8`, and likewise for `1.12.2`, `1.16.5`, `1.20.6` and `1.21.11`. Run a test proxy with
+`./gradlew :adapter-velocity:runVelocity`.
