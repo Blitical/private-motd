@@ -29,6 +29,13 @@ public interface Storage {
     @NotNull PlayerRepository players();
 
     /**
+     * @return whether other servers may use the same storage, so records change without this server
+     */
+    default boolean shared() {
+        return false;
+    }
+
+    /**
      * Creates every table that does not exist yet. Blocks, so call it off the server thread or during startup.
      */
     default void initialize() throws StorageException {

@@ -26,7 +26,12 @@ public interface KnownAddressRepository {
 
     @NotNull Collection<KnownAddress> loadAll() throws StorageException;
 
-    void save(@NotNull KnownAddress knownAddress) throws StorageException;
+    /**
+     * @return the addresses that may have changed since the previous load, by this server or another one
+     */
+    @NotNull Collection<KnownAddress> loadChanged() throws StorageException;
+
+    void save(@NotNull Collection<KnownAddress> knownAddresses) throws StorageException;
 
     void deleteByPlayer(@NotNull UUID playerId) throws StorageException;
 

@@ -25,5 +25,10 @@ public interface PlayerRepository {
 
     @NotNull Collection<PlayerRecord> loadAll() throws StorageException;
 
-    void save(@NotNull PlayerRecord record) throws StorageException;
+    /**
+     * @return the records that may have changed since the previous load, by this server or another one
+     */
+    @NotNull Collection<PlayerRecord> loadChanged() throws StorageException;
+
+    void save(@NotNull Collection<PlayerChange> changes) throws StorageException;
 }

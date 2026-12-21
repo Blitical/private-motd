@@ -27,12 +27,15 @@ public final class JdbcStorage implements Storage {
     private static final String SQLITE_FILE = "privatemotd.db";
 
     private final @NotNull String name;
+    private final boolean shared;
     private final @NotNull KnownAddressRepository knownAddresses;
     private final @NotNull PluginStateRepository pluginState;
     private final @NotNull PlayerRepository players;
 
-    private JdbcStorage(@NotNull String name, @NotNull ConnectionProvider connections, @NotNull SqlDialect dialect) {
+    private JdbcStorage(@NotNull String name, boolean shared, @NotNull ConnectionProvider connections,
+            @NotNull SqlDialect dialect) {
         this.name = name;
+        this.shared = shared;
         this.knownAddresses = new JdbcKnownAddressRepository(connections, dialect);
         this.pluginState = new JdbcPluginStateRepository(connections, dialect);
         this.players = new JdbcPlayerRepository(connections, dialect);
@@ -52,7 +55,7 @@ public final class JdbcStorage implements Storage {
                 MySqlSettings mysql = Objects.requireNonNull(settings.mysql(), "mysql");
                 DriverManagerConnectionProvider connections = DriverManagerConnectionProvider.mysql(mysql.host(),
                         mysql.port(), mysql.database(), mysql.username(), mysql.password());
-                return new JdbcStorage("MySQL", connections, SqlDialect.MYSQL);
+                return new JdbcStorage("MySQL", true, connections, SqlDialect.MYSQL);
             default:
                 throw new IllegalStateException("Unsupported storage type " + settings.type());
         }
@@ -62,12 +65,17 @@ public final class JdbcStorage implements Storage {
         Objects.requireNonNull(dataFolder, "dataFolder");
         DriverManagerConnectionProvider connections =
                 DriverManagerConnectionProvider.sqlite(dataFolder.resolve(SQLITE_FILE).toFile());
-        return new JdbcStorage("SQLite", connections, SqlDialect.SQLITE);
+        return new JdbcStorage("SQLite", false, connections, SqlDialect.SQLITE);
     }
 
     @Override
     public @NotNull String name() {
         return name;
+    }
+
+    @Override
+    public boolean shared() {
+        return shared;
     }
 
     @Override

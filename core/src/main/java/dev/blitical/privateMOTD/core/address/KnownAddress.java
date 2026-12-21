@@ -13,6 +13,7 @@ package dev.blitical.privateMOTD.core.address;
 
 import org.jetbrains.annotations.NotNull;
 
+import java.net.InetAddress;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -29,6 +30,15 @@ public final class KnownAddress {
         this.address = Objects.requireNonNull(address, "address");
         this.playerId = Objects.requireNonNull(playerId, "playerId");
         this.lastSeenMillis = lastSeenMillis;
+    }
+
+    /**
+     * @return the address as text without an IPv6 scope such as "%eth0", which depends on the machine
+     */
+    public static @NotNull String text(@NotNull InetAddress address) {
+        String text = address.getHostAddress();
+        int scope = text.indexOf('%');
+        return scope < 0 ? text : text.substring(0, scope);
     }
 
     public @NotNull String address() {

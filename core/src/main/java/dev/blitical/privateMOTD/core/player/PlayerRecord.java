@@ -46,8 +46,8 @@ public final class PlayerRecord {
         return new PlayerRecord(id, name, nowMillis, nowMillis, 0, false, false, false);
     }
 
-    public @NotNull PlayerRecord withJoin(@NotNull String currentName, long nowMillis, boolean hasPermission) {
-        return new PlayerRecord(id, currentName, firstSeenMillis, nowMillis, playtimeSeconds, hasPermission,
+    public @NotNull PlayerRecord withJoin(@NotNull String currentName, long nowMillis) {
+        return new PlayerRecord(id, currentName, firstSeenMillis, nowMillis, playtimeSeconds, permissionTrusted,
                 manuallyTrusted, manuallyDenied);
     }
 

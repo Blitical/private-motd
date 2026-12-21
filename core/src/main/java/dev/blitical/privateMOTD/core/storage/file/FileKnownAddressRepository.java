@@ -17,6 +17,7 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -38,8 +39,15 @@ final class FileKnownAddressRepository implements KnownAddressRepository {
     }
 
     @Override
-    public void save(@NotNull KnownAddress knownAddress) {
-        table.put(knownAddress);
+    public @NotNull Collection<KnownAddress> loadChanged() {
+        return Collections.emptyList();
+    }
+
+    @Override
+    public void save(@NotNull Collection<KnownAddress> knownAddresses) {
+        for (KnownAddress knownAddress : knownAddresses) {
+            table.put(knownAddress);
+        }
     }
 
     @Override

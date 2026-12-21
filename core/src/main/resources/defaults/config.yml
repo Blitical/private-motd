@@ -147,6 +147,11 @@ storage:
   # MYSQL  - a MySQL or MariaDB server, for sharing between servers
   type: SQLITE
 
+  # Servers sharing a database share players and addresses, and pick up each other's changes within seconds. Each
+  # keeps its own active profile, unless they use the same name here. Empty picks a random name for this server,
+  # saved in server-id.txt. Up to 40 letters, digits, "-" and "_".
+  server_name: ""
+
   # Only used when type is MYSQL.
   mysql:
     host: localhost

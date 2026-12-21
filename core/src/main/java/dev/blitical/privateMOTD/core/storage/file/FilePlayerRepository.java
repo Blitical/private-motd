@@ -11,12 +11,14 @@
 
 package dev.blitical.privateMOTD.core.storage.file;
 
+import dev.blitical.privateMOTD.core.player.PlayerChange;
 import dev.blitical.privateMOTD.core.player.PlayerRecord;
 import dev.blitical.privateMOTD.core.player.PlayerRepository;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -38,8 +40,18 @@ final class FilePlayerRepository implements PlayerRepository {
     }
 
     @Override
-    public void save(@NotNull PlayerRecord record) {
-        table.put(record);
+    public @NotNull Collection<PlayerRecord> loadChanged() {
+        return Collections.emptyList();
+    }
+
+    @Override
+    public void save(@NotNull Collection<PlayerChange> changes) {
+        for (PlayerChange change : changes) {
+            PlayerRecord changed = change.applyTo(table.get(change.playerId().toString()));
+            if (changed != null) {
+                table.put(changed);
+            }
+        }
     }
 
     static final class Codec implements RowCodec<PlayerRecord> {

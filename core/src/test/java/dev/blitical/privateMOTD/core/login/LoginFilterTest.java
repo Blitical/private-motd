@@ -18,6 +18,7 @@ import dev.blitical.privateMOTD.core.config.ConfigFileReader;
 import dev.blitical.privateMOTD.core.config.ConfigurationLoader;
 import dev.blitical.privateMOTD.core.config.ConfigurationManager;
 import dev.blitical.privateMOTD.core.config.settings.trust.AddressRange;
+import dev.blitical.privateMOTD.core.player.PlayerChange;
 import dev.blitical.privateMOTD.core.player.PlayerDirectory;
 import dev.blitical.privateMOTD.core.player.PlayerRecord;
 import dev.blitical.privateMOTD.core.player.PlayerRepository;
@@ -163,7 +164,12 @@ class LoginFilterTest {
         }
 
         @Override
-        public void save(PlayerRecord record) {
+        public Collection<PlayerRecord> loadChanged() {
+            return Collections.emptyList();
+        }
+
+        @Override
+        public void save(Collection<PlayerChange> changes) {
         }
     }
 
@@ -179,7 +185,12 @@ class LoginFilterTest {
         }
 
         @Override
-        public void save(KnownAddress knownAddress) {
+        public Collection<KnownAddress> loadChanged() {
+            return Collections.emptyList();
+        }
+
+        @Override
+        public void save(Collection<KnownAddress> knownAddresses) {
         }
 
         @Override

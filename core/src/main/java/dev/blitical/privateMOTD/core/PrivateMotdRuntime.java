@@ -23,18 +23,22 @@ import dev.blitical.privateMOTD.core.message.MessageFormatter;
 import dev.blitical.privateMOTD.core.ping.PingPlanner;
 import dev.blitical.privateMOTD.core.player.PlayerDirectory;
 import dev.blitical.privateMOTD.core.player.PlayerSessions;
+import dev.blitical.privateMOTD.core.storage.ServerIdentity;
 import dev.blitical.privateMOTD.core.storage.Storage;
 import dev.blitical.privateMOTD.core.storage.StorageException;
 import dev.blitical.privateMOTD.core.storage.StorageSetup;
+import dev.blitical.privateMOTD.core.storage.StorageSynchronizer;
 import dev.blitical.privateMOTD.core.text.TextRenderer;
 import dev.blitical.privateMOTD.core.trust.ServerAccess;
 import dev.blitical.privateMOTD.core.trust.TrustEvaluator;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.nio.file.Path;
 import java.util.Objects;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.function.LongSupplier;
 import java.util.logging.Level;
@@ -47,6 +51,7 @@ import java.util.logging.Logger;
 public final class PrivateMotdRuntime implements AutoCloseable {
 
     private static final long STORAGE_SHUTDOWN_SECONDS = 10;
+    private static final long STORAGE_SYNC_SECONDS = 5;
     private static final LongSupplier CLOCK = System::currentTimeMillis;
 
     private final @NotNull Logger logger;
@@ -75,7 +80,7 @@ public final class PrivateMotdRuntime implements AutoCloseable {
             @NotNull Logger logger, @NotNull String pluginVersion, boolean sqliteAvailable, boolean hexColors) {
         Objects.requireNonNull(dataFolder, "dataFolder");
         Objects.requireNonNull(logger, "logger");
-        ExecutorService executor = Executors.newSingleThreadExecutor(task -> {
+        ScheduledExecutorService executor = Executors.newSingleThreadScheduledExecutor(task -> {
             Thread thread = new Thread(task, "PrivateMOTD Storage");
             thread.setDaemon(true);
             return thread;
@@ -86,12 +91,19 @@ public final class PrivateMotdRuntime implements AutoCloseable {
         configuration.load(null);
 
         Storage storage = StorageSetup.open(configuration.settings().storage(), dataFolder, logger, sqliteAvailable);
-        ProfileSelector profiles = new ProfileSelector(configuration, storage.pluginState(), executor, logger);
+        String serverName = storage.shared()
+                ? serverName(configuration.settings().storage().serverName(), dataFolder, logger)
+                : null;
+        ProfileSelector profiles =
+                new ProfileSelector(configuration, storage.pluginState(), serverName, executor, logger);
         profiles.restore();
 
         KnownAddressRegistry knownAddresses = new KnownAddressRegistry(storage.knownAddresses(), executor, logger);
         PlayerDirectory players = new PlayerDirectory(storage.players(), executor, logger);
         loadRecords(knownAddresses, players, logger);
+        executor.scheduleWithFixedDelay(
+                new StorageSynchronizer(storage.shared(), knownAddresses, players, profiles, logger),
+                STORAGE_SYNC_SECONDS, STORAGE_SYNC_SECONDS, TimeUnit.SECONDS);
 
         ServerAccess serverAccess = new ServerAccess();
         TrustEvaluator trust = new TrustEvaluator(configuration, players, knownAddresses, serverAccess, CLOCK);
@@ -141,6 +153,20 @@ public final class PrivateMotdRuntime implements AutoCloseable {
             Thread.currentThread().interrupt();
         }
         storage.close();
+    }
+
+    private static @Nullable String serverName(@NotNull String configured, @NotNull Path dataFolder,
+            @NotNull Logger logger) {
+        if (!configured.isEmpty()) {
+            return configured;
+        }
+        try {
+            return ServerIdentity.loadOrCreate(dataFolder);
+        } catch (StorageException exception) {
+            logger.log(Level.WARNING, "Every server without a storage.server_name now shares its active profile",
+                    exception);
+            return null;
+        }
     }
 
     private static void loadRecords(@NotNull KnownAddressRegistry knownAddresses, @NotNull PlayerDirectory players,

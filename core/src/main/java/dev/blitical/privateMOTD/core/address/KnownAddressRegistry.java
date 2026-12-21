@@ -11,14 +11,17 @@
 
 package dev.blitical.privateMOTD.core.address;
 
+import dev.blitical.privateMOTD.core.storage.RecordSync;
 import dev.blitical.privateMOTD.core.storage.StorageException;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.net.InetAddress;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -31,27 +34,62 @@ import java.util.logging.Logger;
 
 /**
  * In-memory view of which players joined from which addresses and when, so pings never touch the database. Writes
- * apply immediately and are saved in order on {@code writeExecutor}, which must be single-threaded.
+ * apply immediately and are saved on {@code writeExecutor}, which must be single-threaded.
  */
-public final class KnownAddressRegistry {
+public final class KnownAddressRegistry implements RecordSync.Records {
 
     private final @NotNull KnownAddressRepository repository;
     private final @NotNull Executor writeExecutor;
     private final @NotNull Logger logger;
+    private final @NotNull RecordSync sync;
     private final @NotNull ConcurrentMap<String, ConcurrentMap<UUID, Long>> lastSeenByAddress =
             new ConcurrentHashMap<>();
     private final @NotNull ConcurrentMap<UUID, String> latestAddressByPlayer = new ConcurrentHashMap<>();
+    private final @NotNull ConcurrentMap<String, KnownAddress> pending = new ConcurrentHashMap<>();
 
     public KnownAddressRegistry(@NotNull KnownAddressRepository repository, @NotNull Executor writeExecutor,
             @NotNull Logger logger) {
         this.repository = Objects.requireNonNull(repository, "repository");
         this.writeExecutor = Objects.requireNonNull(writeExecutor, "writeExecutor");
         this.logger = Objects.requireNonNull(logger, "logger");
+        this.sync = new RecordSync("known addresses", this, writeExecutor, logger);
+    }
+
+    public @NotNull RecordSync sync() {
+        return sync;
     }
 
     public void load() throws StorageException {
         for (KnownAddress knownAddress : repository.loadAll()) {
             put(knownAddress.address(), knownAddress.playerId(), knownAddress.lastSeenMillis());
+        }
+    }
+
+    @Override
+    public void refresh() throws StorageException {
+        for (KnownAddress knownAddress : repository.loadChanged()) {
+            put(knownAddress.address(), knownAddress.playerId(), knownAddress.lastSeenMillis());
+        }
+    }
+
+    @Override
+    public void save() throws StorageException {
+        List<KnownAddress> unsaved = new ArrayList<>(pending.size());
+        for (String key : pending.keySet()) {
+            KnownAddress knownAddress = pending.remove(key);
+            if (knownAddress != null) {
+                unsaved.add(knownAddress);
+            }
+        }
+        if (unsaved.isEmpty()) {
+            return;
+        }
+
+        try {
+            repository.save(unsaved);
+        } catch (StorageException | RuntimeException exception) {
+            unsaved.forEach(this::queue);
+            throw exception;
         }
     }
 
@@ -87,16 +125,10 @@ public final class KnownAddressRegistry {
     }
 
     public void remember(@NotNull InetAddress address, @NotNull UUID playerId, long nowMillis) {
-        KnownAddress knownAddress = new KnownAddress(address.getHostAddress(), playerId, nowMillis);
+        KnownAddress knownAddress = new KnownAddress(KnownAddress.text(address), playerId, nowMillis);
         put(knownAddress.address(), playerId, nowMillis);
-
-        writeExecutor.execute(() -> {
-            try {
-                repository.save(knownAddress);
-            } catch (StorageException exception) {
-                logger.log(Level.WARNING, "Could not save " + knownAddress, exception);
-            }
-        });
+        queue(knownAddress);
+        sync.requestSave();
     }
 
     public void forget(@NotNull UUID playerId) {
@@ -104,6 +136,7 @@ public final class KnownAddressRegistry {
             removePlayer(address, playerId);
         }
         latestAddressByPlayer.remove(playerId);
+        pending.values().removeIf(unsaved -> unsaved.playerId().equals(playerId));
 
         writeExecutor.execute(() -> {
             try {
@@ -144,6 +177,11 @@ public final class KnownAddressRegistry {
                 logger.log(Level.WARNING, "Could not delete expired known addresses", exception);
             }
         });
+    }
+
+    private void queue(@NotNull KnownAddress knownAddress) {
+        pending.merge(knownAddress.address() + ' ' + knownAddress.playerId(), knownAddress,
+                (first, second) -> second.lastSeenMillis() >= first.lastSeenMillis() ? second : first);
     }
 
     private void put(@NotNull String address, @NotNull UUID playerId, long lastSeenMillis) {

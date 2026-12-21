@@ -21,26 +21,27 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
-import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collection;
-import java.util.Collections;
-import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
 public final class JdbcKnownAddressRepository implements KnownAddressRepository {
 
     private static final String TABLE = "privatemotd_known_addresses";
-    private static final List<String> KEY_COLUMNS = Arrays.asList("address", "player_id");
-    private static final List<String> VALUE_COLUMNS = Collections.singletonList("last_seen");
+    private static final String COLUMNS = "address, player_id, last_seen";
 
     private final @NotNull ConnectionProvider connections;
-    private final @NotNull String upsert;
+    private final @NotNull ChangeTracker tracker;
+    private final @NotNull String insertIfMissing;
+    private final @NotNull String updateLastSeen;
 
     public JdbcKnownAddressRepository(@NotNull ConnectionProvider connections, @NotNull SqlDialect dialect) {
         this.connections = Objects.requireNonNull(connections, "connections");
-        this.upsert = Objects.requireNonNull(dialect, "dialect").upsert(TABLE, KEY_COLUMNS, VALUE_COLUMNS);
+        Objects.requireNonNull(dialect, "dialect");
+        this.tracker = new ChangeTracker(TABLE, COLUMNS, dialect);
+        this.insertIfMissing = dialect.insertIfMissing() + TABLE + " (" + COLUMNS + ") VALUES (?, ?, 0)";
+        this.updateLastSeen = "UPDATE " + TABLE + " SET last_seen = ?, " + ChangeTracker.COLUMN + " = "
+                + dialect.nowMillis() + " WHERE address = ? AND player_id = ? AND last_seen <= ?";
     }
 
     @Override
@@ -51,6 +52,7 @@ public final class JdbcKnownAddressRepository implements KnownAddressRepository 
                     + "player_id CHAR(36) NOT NULL, "
                     + "last_seen BIGINT NOT NULL, "
                     + "PRIMARY KEY (address, player_id))");
+            tracker.initialize(connection);
         } catch (SQLException exception) {
             throw new StorageException("Could not create the " + TABLE + " table", exception);
         }
@@ -58,32 +60,41 @@ public final class JdbcKnownAddressRepository implements KnownAddressRepository 
 
     @Override
     public @NotNull Collection<KnownAddress> loadAll() throws StorageException {
-        String query = "SELECT address, player_id, last_seen FROM " + TABLE;
-        try (Connection connection = connections.open();
-                Statement statement = connection.createStatement();
-                ResultSet results = statement.executeQuery(query)) {
-            List<KnownAddress> knownAddresses = new ArrayList<>();
-            while (results.next()) {
-                String address = results.getString("address");
-                UUID playerId = UUID.fromString(results.getString("player_id"));
-                knownAddresses.add(new KnownAddress(address, playerId, results.getLong("last_seen")));
-            }
-            return knownAddresses;
+        try (Connection connection = connections.open()) {
+            return tracker.loadAll(connection, JdbcKnownAddressRepository::read);
         } catch (SQLException exception) {
             throw new StorageException("Could not load the known addresses", exception);
         }
     }
 
     @Override
-    public void save(@NotNull KnownAddress knownAddress) throws StorageException {
-        try (Connection connection = connections.open();
-                PreparedStatement statement = connection.prepareStatement(upsert)) {
-            statement.setString(1, knownAddress.address());
-            statement.setString(2, knownAddress.playerId().toString());
-            statement.setLong(3, knownAddress.lastSeenMillis());
-            statement.executeUpdate();
+    public @NotNull Collection<KnownAddress> loadChanged() throws StorageException {
+        try (Connection connection = connections.open()) {
+            return tracker.loadChanged(connection, JdbcKnownAddressRepository::read);
         } catch (SQLException exception) {
-            throw new StorageException("Could not save " + knownAddress, exception);
+            throw new StorageException("Could not load the changed known addresses", exception);
+        }
+    }
+
+    @Override
+    public void save(@NotNull Collection<KnownAddress> knownAddresses) throws StorageException {
+        try (Connection connection = connections.open();
+                PreparedStatement insert = connection.prepareStatement(insertIfMissing);
+                PreparedStatement update = connection.prepareStatement(updateLastSeen)) {
+            for (KnownAddress knownAddress : knownAddresses) {
+                String playerId = knownAddress.playerId().toString();
+                insert.setString(1, knownAddress.address());
+                insert.setString(2, playerId);
+                insert.executeUpdate();
+
+                update.setLong(1, knownAddress.lastSeenMillis());
+                update.setString(2, knownAddress.address());
+                update.setString(3, playerId);
+                update.setLong(4, knownAddress.lastSeenMillis());
+                update.executeUpdate();
+            }
+        } catch (SQLException exception) {
+            throw new StorageException("Could not save " + knownAddresses.size() + " known addresses", exception);
         }
     }
 
@@ -109,5 +120,10 @@ public final class JdbcKnownAddressRepository implements KnownAddressRepository 
         } catch (SQLException exception) {
             throw new StorageException("Could not delete the known addresses of " + playerId, exception);
         }
+    }
+
+    private static @NotNull KnownAddress read(@NotNull ResultSet results) throws SQLException {
+        return new KnownAddress(results.getString("address"), UUID.fromString(results.getString("player_id")),
+                results.getLong("last_seen"));
     }
 }

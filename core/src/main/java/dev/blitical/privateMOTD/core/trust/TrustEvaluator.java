@@ -11,6 +11,7 @@
 
 package dev.blitical.privateMOTD.core.trust;
 
+import dev.blitical.privateMOTD.core.address.KnownAddress;
 import dev.blitical.privateMOTD.core.address.KnownAddressRegistry;
 import dev.blitical.privateMOTD.core.config.ConfigurationManager;
 import dev.blitical.privateMOTD.core.config.settings.trust.AddressRange;
@@ -62,7 +63,7 @@ public final class TrustEvaluator {
      */
     public @NotNull TrustDecision evaluate(@NotNull InetAddress address, @Nullable String hostname) {
         TrustSettings trust = configuration.settings().trust();
-        String key = address.getHostAddress();
+        String key = KnownAddress.text(address);
 
         for (AddressRange range : trust.deny().addresses()) {
             if (range.contains(address)) {

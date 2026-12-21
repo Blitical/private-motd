@@ -16,19 +16,21 @@ import org.jetbrains.annotations.NotNull;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 
 /**
- * Only the upsert differs between databases. Both forms run on the old drivers bundled with 1.8.8 servers.
+ * What differs between databases. Every form runs on the old drivers bundled with 1.8.8 servers.
  */
 public enum SqlDialect {
-    SQLITE {
+    SQLITE("INSERT OR IGNORE INTO ", "CAST(strftime('%s', 'now') AS INTEGER) * 1000") {
         @Override
         @NotNull String upsert(@NotNull String table, @NotNull List<String> keyColumns,
                 @NotNull List<String> valueColumns) {
             return "INSERT OR REPLACE INTO " + table + insertColumns(keyColumns, valueColumns);
         }
     },
-    MYSQL {
+    // UTC, as local time repeats an hour when daylight saving ends.
+    MYSQL("INSERT IGNORE INTO ", "TIMESTAMPDIFF(SECOND, '1970-01-01', UTC_TIMESTAMP()) * 1000") {
         @Override
         @NotNull String upsert(@NotNull String table, @NotNull List<String> keyColumns,
                 @NotNull List<String> valueColumns) {
@@ -41,12 +43,34 @@ public enum SqlDialect {
         }
     };
 
+    private final @NotNull String insertIfMissing;
+    private final @NotNull String nowMillis;
+
+    SqlDialect(@NotNull String insertIfMissing, @NotNull String nowMillis) {
+        this.insertIfMissing = Objects.requireNonNull(insertIfMissing, "insertIfMissing");
+        this.nowMillis = Objects.requireNonNull(nowMillis, "nowMillis");
+    }
+
     /**
      * Builds a statement that inserts a row, or replaces the values of the row with the same key. Parameters are
      * the key columns followed by the value columns.
      */
     abstract @NotNull String upsert(@NotNull String table, @NotNull List<String> keyColumns,
             @NotNull List<String> valueColumns);
+
+    /**
+     * @return the start of an insert that leaves an existing row with the same key alone
+     */
+    @NotNull String insertIfMissing() {
+        return insertIfMissing;
+    }
+
+    /**
+     * @return an expression for the database's own clock in milliseconds, which servers sharing it agree on
+     */
+    @NotNull String nowMillis() {
+        return nowMillis;
+    }
 
     private static @NotNull String insertColumns(@NotNull List<String> keyColumns,
             @NotNull List<String> valueColumns) {

@@ -11,6 +11,7 @@
 
 package dev.blitical.privateMOTD.core.player;
 
+import dev.blitical.privateMOTD.core.storage.RecordSync;
 import dev.blitical.privateMOTD.core.storage.StorageException;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -23,33 +24,63 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.Executor;
-import java.util.function.UnaryOperator;
-import java.util.logging.Level;
 import java.util.logging.Logger;
 
 /**
  * Every known player, in memory so pings and logins never wait on the database. Changes apply immediately and are
- * saved in order on {@code writeExecutor}, which must be single-threaded.
+ * saved on {@code writeExecutor}, which must be single-threaded.
  */
-public final class PlayerDirectory {
+public final class PlayerDirectory implements RecordSync.Records {
 
     private final @NotNull PlayerRepository repository;
-    private final @NotNull Executor writeExecutor;
-    private final @NotNull Logger logger;
+    private final @NotNull RecordSync sync;
     private final @NotNull ConcurrentMap<UUID, PlayerRecord> players = new ConcurrentHashMap<>();
     private final @NotNull ConcurrentMap<String, UUID> idsByName = new ConcurrentHashMap<>();
+    private final @NotNull ConcurrentMap<UUID, PlayerChange> pending = new ConcurrentHashMap<>();
 
     public PlayerDirectory(@NotNull PlayerRepository repository, @NotNull Executor writeExecutor,
             @NotNull Logger logger) {
         this.repository = Objects.requireNonNull(repository, "repository");
-        this.writeExecutor = Objects.requireNonNull(writeExecutor, "writeExecutor");
-        this.logger = Objects.requireNonNull(logger, "logger");
+        this.sync = new RecordSync("player records", this, writeExecutor, logger);
+    }
+
+    public @NotNull RecordSync sync() {
+        return sync;
     }
 
     public void load() throws StorageException {
         for (PlayerRecord record : repository.loadAll()) {
-            players.put(record.id(), record);
-            idsByName.put(nameKey(record.name()), record.id());
+            accept(record);
+        }
+    }
+
+    @Override
+    public void refresh() throws StorageException {
+        for (PlayerRecord record : repository.loadChanged()) {
+            accept(record);
+        }
+    }
+
+    @Override
+    public void save() throws StorageException {
+        List<PlayerChange> changes = new ArrayList<>(pending.size());
+        for (UUID id : pending.keySet()) {
+            PlayerChange change = pending.remove(id);
+            if (change != null) {
+                changes.add(change);
+            }
+        }
+        if (changes.isEmpty()) {
+            return;
+        }
+
+        try {
+            repository.save(changes);
+        } catch (StorageException | RuntimeException exception) {
+            for (PlayerChange change : changes) {
+                pending.merge(change.playerId(), change, (later, failed) -> failed.then(later));
+            }
+            throw exception;
         }
     }
 
@@ -90,27 +121,19 @@ public final class PlayerDirectory {
     }
 
     public void recordJoin(@NotNull UUID id, @NotNull String name, long nowMillis, boolean hasPermission) {
-        PlayerRecord previous = players.get(id);
-        if (previous != null && !previous.name().equalsIgnoreCase(name)) {
-            idsByName.remove(nameKey(previous.name()), id);
-        }
-        idsByName.put(nameKey(name), id);
-
-        update(id, record -> record == null
-                ? PlayerRecord.firstJoin(id, name, nowMillis).withJoin(name, nowMillis, hasPermission)
-                : record.withJoin(name, nowMillis, hasPermission));
+        change(PlayerChange.joined(id, name, nowMillis, hasPermission));
     }
 
     public void addPlaytime(@NotNull UUID id, long seconds) {
         if (seconds > 0) {
-            updateExisting(id, record -> record.withPlaytimeAdded(seconds));
+            change(PlayerChange.played(id, seconds));
         }
     }
 
     public void setPermissionTrusted(@NotNull UUID id, boolean trusted) {
         PlayerRecord record = players.get(id);
         if (record != null && record.permissionTrusted() != trusted) {
-            updateExisting(id, existing -> existing.withPermissionTrusted(trusted));
+            change(PlayerChange.permissionTrusted(id, trusted));
         }
     }
 
@@ -118,42 +141,57 @@ public final class PlayerDirectory {
      * @return whether the player is known; unknown players cannot be trusted manually
      */
     public boolean setManuallyTrusted(@NotNull UUID id, boolean trusted) {
-        return updateExisting(id, record -> record.withManuallyTrusted(trusted));
+        return change(PlayerChange.manuallyTrusted(id, trusted));
     }
 
     /**
      * @return whether the player is known; unknown players cannot be denied manually
      */
     public boolean setManuallyDenied(@NotNull UUID id, boolean denied) {
-        return updateExisting(id, record -> record.withManuallyDenied(denied));
+        return change(PlayerChange.manuallyDenied(id, denied));
     }
 
-    private boolean updateExisting(@NotNull UUID id, @NotNull UnaryOperator<PlayerRecord> change) {
-        if (!players.containsKey(id)) {
+    /**
+     * @return whether the player is known, which joining makes them; changes to unknown players are dropped
+     */
+    private boolean change(@NotNull PlayerChange change) {
+        UUID id = change.playerId();
+        PlayerRecord previous = players.get(id);
+        // Queued while the record is locked, so a refresh sees either both the change and its effect, or neither.
+        PlayerRecord updated = players.compute(id, (ignored, record) -> {
+            PlayerRecord changed = change.applyTo(record);
+            if (changed != null) {
+                pending.merge(id, change, PlayerChange::then);
+            }
+            return changed;
+        });
+        if (updated == null) {
             return false;
         }
-        update(id, record -> record == null ? null : change.apply(record));
+
+        index(previous, updated);
+        sync.requestSave();
         return true;
     }
 
-    private void update(@NotNull UUID id, @NotNull UnaryOperator<PlayerRecord> change) {
-        PlayerRecord updated = players.compute(id, (ignored, record) -> change.apply(record));
-        if (updated == null) {
-            return;
-        }
-
-        // Saving the latest record, not this change's, keeps the database right when saves are queued out of order.
-        writeExecutor.execute(() -> {
-            PlayerRecord latest = players.get(id);
-            if (latest == null) {
-                return;
-            }
-            try {
-                repository.save(latest);
-            } catch (StorageException exception) {
-                logger.log(Level.WARNING, "Could not save the record of " + latest.name(), exception);
-            }
+    /**
+     * Takes over a record from the storage, with the changes on top that are not saved yet.
+     */
+    private void accept(@NotNull PlayerRecord stored) {
+        PlayerRecord previous = players.get(stored.id());
+        PlayerRecord updated = players.compute(stored.id(), (id, ignored) -> {
+            PlayerChange unsaved = pending.get(id);
+            return unsaved == null ? stored : unsaved.applyTo(stored);
         });
+        index(previous, updated);
+    }
+
+    private void index(@Nullable PlayerRecord previous, @NotNull PlayerRecord updated) {
+        String key = nameKey(updated.name());
+        if (previous != null && !nameKey(previous.name()).equals(key)) {
+            idsByName.remove(nameKey(previous.name()), previous.id());
+        }
+        idsByName.put(key, updated.id());
     }
 
     private static @NotNull String nameKey(@NotNull String name) {
