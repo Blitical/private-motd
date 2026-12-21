@@ -19,6 +19,12 @@ import org.jetbrains.annotations.NotNull;
 public enum MessageKey {
     PREFIX("prefix", "<dark_gray>[<gradient:#7f5af0:#2cb67d>PrivateMOTD</gradient>]</dark_gray> "),
 
+    COMMAND_CREDITS("command.credits", "\n"
+            + "<bold><gradient:#7f5af0:#2cb67d>PrivateMOTD</gradient></bold>\n"
+            + "<gray>Customize your Minecraft MOTD and hide it from strangers\n"
+            + "\n"
+            + "<yellow>⭐</yellow> <white>GitHub: <#2cb67d><click:open_url:'https://github.com/Blitical/private-motd'>"
+            + "https://github.com/Blitical/private-motd</click>\n"),
     COMMAND_NO_PERMISSION("command.no_permission", "<prefix><red>You don't have permission to use this command."),
     COMMAND_UNKNOWN("command.unknown",
             "<prefix><red>Unknown subcommand. Use <white>/<label> help</white> for a list."),

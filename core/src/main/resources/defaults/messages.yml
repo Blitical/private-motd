@@ -12,6 +12,14 @@
 prefix: "<dark_gray>[<gradient:#7f5af0:#2cb67d>PrivateMOTD</gradient>]</dark_gray> "
 
 command:
+  # Shown to everyone who runs the command without a subcommand
+  credits:
+    - ""
+    - "<bold><gradient:#7f5af0:#2cb67d>PrivateMOTD</gradient></bold>"
+    - "<gray>Customize your Minecraft MOTD and hide it from strangers"
+    - ""
+    - "<yellow>⭐</yellow> <white>GitHub: <#2cb67d><click:open_url:'https://github.com/Blitical/private-motd'>https://github.com/Blitical/private-motd</click>"
+    - ""
   no_permission: "<prefix><red>You don't have permission to use this command."
   # <label>: the command as typed, such as privatemotd
   unknown: "<prefix><red>Unknown subcommand. Use <white>/<label> help</white> for a list."

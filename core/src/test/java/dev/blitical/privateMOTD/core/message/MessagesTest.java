@@ -16,6 +16,7 @@ import org.yaml.snakeyaml.Yaml;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -45,6 +46,6 @@ class MessagesTest {
         for (String part : path.split("\\.")) {
             current = current instanceof Map ? ((Map<String, Object>) current).get(part) : null;
         }
-        return current;
+        return current instanceof List ? String.join("\n", (List<String>) current) : current;
     }
 }

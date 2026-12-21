@@ -9,13 +9,13 @@ load: STARTUP
 
 commands:
   privatemotd:
-    description: Manage PrivateMOTD
+    description: Show the PrivateMOTD credits, or manage it with a subcommand
     usage: /<command> help
     aliases: [pmotd]
 
 permissions:
   privatemotd.admin:
-    description: Use every /privatemotd command
+    description: Use every /privatemotd subcommand
     default: op
   privatemotd.trusted:
     description: Trusted by PrivateMOTD when trust.players.permission is enabled

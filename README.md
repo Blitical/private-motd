@@ -52,10 +52,11 @@ Use `/pmotd check <player|address>` to see exactly why something is or is not tr
 
 ## 📋 Commands
 
-All commands need `privatemotd.admin` (operators by default). The alias is `/pmotd`.
+All management commands need `privatemotd.admin` (operators by default). The alias is `/pmotd`.
 
 | Command                             | Description                                        |
 |-------------------------------------|----------------------------------------------------|
+| `/pmotd help`                       | List every command                                 |
 | `/pmotd reload`                     | Reload every config file                           |
 | `/pmotd profile [name]`             | Show or switch the active profile                  |
 | `/pmotd profiles`                   | List every profile                                 |

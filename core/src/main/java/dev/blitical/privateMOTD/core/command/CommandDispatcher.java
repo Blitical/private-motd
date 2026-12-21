@@ -25,13 +25,12 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * {@code /privatemotd}: checks the permission and hands the arguments to the named subcommand. Platform bridges
- * call {@link #execute} and {@link #complete}.
+ * {@code /privatemotd}: shows everyone the credits when run on its own, and otherwise checks the permission and hands
+ * the arguments to the named subcommand. Platform bridges call {@link #execute} and {@link #complete}.
  */
 public final class CommandDispatcher {
 
     public static final String PERMISSION = "privatemotd.admin";
-    private static final String DEFAULT_SUBCOMMAND = "help";
 
     private final @NotNull Messenger messenger;
     private final @NotNull Map<String, Subcommand> subcommands = new LinkedHashMap<>();
@@ -53,13 +52,16 @@ public final class CommandDispatcher {
      * @param label the command name as typed, such as "pmotd"
      */
     public void execute(@NotNull CommandSource source, @NotNull String label, @NotNull String[] arguments) {
+        if (arguments.length == 0) {
+            messenger.send(source, MessageKey.COMMAND_CREDITS);
+            return;
+        }
         if (!source.hasPermission(PERMISSION)) {
             messenger.send(source, MessageKey.COMMAND_NO_PERMISSION);
             return;
         }
 
-        String name = arguments.length == 0 ? DEFAULT_SUBCOMMAND : arguments[0].toLowerCase(Locale.ROOT);
-        Subcommand subcommand = subcommands.get(name);
+        Subcommand subcommand = subcommands.get(arguments[0].toLowerCase(Locale.ROOT));
         CommandContext context = new CommandContext(source, label, remaining(arguments), messenger);
         if (subcommand == null) {
             context.reply(MessageKey.COMMAND_UNKNOWN);
