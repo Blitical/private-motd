@@ -32,6 +32,8 @@ public final class TextRenderer {
             .useUnusualXRepeatedCharacterHexFormat()
             .build();
 
+    private static final int FIRST_HEX_COLOR_PROTOCOL = 735;
+
     private final @NotNull MiniMessage miniMessage = MiniMessage.miniMessage();
     private final boolean hexColors;
 
@@ -53,14 +55,17 @@ public final class TextRenderer {
     }
 
     public @NotNull String legacy(@NotNull Component component) {
-        return legacy(component, true);
+        return (hexColors ? LEGACY_HEX : LEGACY).serialize(component);
     }
 
     /**
-     * @param clientHexColors whether the receiving client understands hex colors (1.16+, protocol 735)
+     * Serializes for one client, rounding hex colors for those from before 1.16.
+     *
+     * @param clientProtocol the client's protocol version, or a negative number when it did not tell
      */
-    public @NotNull String legacy(@NotNull Component component, boolean clientHexColors) {
-        return (hexColors && clientHexColors ? LEGACY_HEX : LEGACY).serialize(component);
+    public @NotNull String legacy(@NotNull Component component, int clientProtocol) {
+        boolean outdated = clientProtocol >= 0 && clientProtocol < FIRST_HEX_COLOR_PROTOCOL;
+        return outdated ? LEGACY.serialize(component) : legacy(component);
     }
 
     /**

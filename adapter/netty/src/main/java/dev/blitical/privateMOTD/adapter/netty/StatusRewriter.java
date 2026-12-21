@@ -42,7 +42,6 @@ final class StatusRewriter {
 
     private static final int STATUS_RESPONSE_ID = 0x00;
     private static final int MAX_STATUS_CHARS = 32767;
-    private static final int FIRST_HEX_COLOR_PROTOCOL = 735;
     private static final int INCOMPATIBLE_PROTOCOL = -1;
     private static final String HOVER_LINE_ID = "00000000-0000-0000-0000-000000000000";
     private static final Gson GSON = new Gson();
@@ -85,13 +84,12 @@ final class StatusRewriter {
                 ? status.getAsJsonObject("players")
                 : null;
         PingResponse response = planned == null ? plan(address, info, players) : planned;
-        boolean hexColors = info.protocolVersion() >= FIRST_HEX_COLOR_PROTOCOL;
-        boolean changed = applyPlayers(status, players, response, hexColors);
+        boolean changed = applyPlayers(status, players, response, info.protocolVersion());
 
         Component version = response.version();
         if (version != null) {
             JsonObject versionObject = new JsonObject();
-            versionObject.addProperty("name", renderer.legacy(version, hexColors));
+            versionObject.addProperty("name", renderer.legacy(version, info.protocolVersion()));
             versionObject.addProperty("protocol", INCOMPATIBLE_PROTOCOL);
             status.add("version", versionObject);
             changed = true;
@@ -109,7 +107,7 @@ final class StatusRewriter {
     }
 
     private boolean applyPlayers(@NotNull JsonObject status, @Nullable JsonObject players,
-            @NotNull PingResponse response, boolean hexColors) {
+            @NotNull PingResponse response, int clientProtocol) {
         if (response.playersHidden()) {
             return status.remove("players") != null;
         }
@@ -121,7 +119,7 @@ final class StatusRewriter {
         JsonArray sample = new JsonArray();
         for (Component line : hover) {
             JsonObject entry = new JsonObject();
-            entry.addProperty("name", renderer.legacy(line, hexColors));
+            entry.addProperty("name", renderer.legacy(line, clientProtocol));
             entry.addProperty("id", HOVER_LINE_ID);
             sample.add(entry);
         }

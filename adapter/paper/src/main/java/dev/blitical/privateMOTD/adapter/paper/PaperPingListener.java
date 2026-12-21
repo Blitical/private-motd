@@ -58,15 +58,17 @@ final class PaperPingListener implements Listener {
     @SuppressWarnings("deprecation")
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onPing(@NotNull PaperServerListPingEvent event) {
-        PingResponse response = planner.plan(request(event), true);
+        PingRequest request = request(event);
+        PingResponse response = planner.plan(request, true);
         if (response.ignored()) {
             event.setCancelled(true);
             return;
         }
 
+        int protocol = request.protocolVersion();
         Component motd = response.motd();
         if (motd != null) {
-            event.setMotd(renderer.legacy(motd));
+            event.setMotd(renderer.legacy(motd, protocol));
         }
         if (response.playersHidden()) {
             event.setHidePlayers(true);
@@ -77,13 +79,13 @@ final class PaperPingListener implements Listener {
             List<ListedPlayerInfo> listedPlayers = event.getListedPlayers();
             listedPlayers.clear();
             for (Component line : hover) {
-                listedPlayers.add(new ListedPlayerInfo(renderer.legacy(line), HOVER_LINE_ID));
+                listedPlayers.add(new ListedPlayerInfo(renderer.legacy(line, protocol), HOVER_LINE_ID));
             }
         }
 
         Component version = response.version();
         if (version != null) {
-            event.setVersion(renderer.legacy(version));
+            event.setVersion(renderer.legacy(version, protocol));
             event.setProtocolVersion(INCOMPATIBLE_PROTOCOL);
         }
     }

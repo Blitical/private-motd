@@ -60,7 +60,7 @@ final class BukkitPingListener implements Listener {
 
         Component motd = response.motd();
         if (motd != null) {
-            event.setMotd(renderer.legacy(motd));
+            event.setMotd(renderer.legacy(motd, request.protocolVersion()));
         }
         if (response.playersHidden()) {
             removeAllPlayers(event);

@@ -38,7 +38,6 @@ final class VelocityPingListener {
 
     private static final UUID HOVER_LINE_ID = new UUID(0, 0);
     private static final int INCOMPATIBLE_PROTOCOL = -1;
-    private static final int FIRST_HEX_COLOR_PROTOCOL = 735;
     // After other plugins have set their MOTD, so a hidden ping cannot be filled in again by them.
     private static final short LATE_PRIORITY = Short.MIN_VALUE / 2;
 
@@ -64,7 +63,6 @@ final class VelocityPingListener {
             return;
         }
 
-        boolean hexColors = protocol >= FIRST_HEX_COLOR_PROTOCOL;
         ServerPing.Builder builder = ping.asBuilder();
         Component motd = response.motd();
         if (motd != null) {
@@ -78,13 +76,13 @@ final class VelocityPingListener {
         if (hover != null) {
             builder.clearSamplePlayers();
             for (Component line : hover) {
-                builder.samplePlayers(new ServerPing.SamplePlayer(renderer.legacy(line, hexColors), HOVER_LINE_ID));
+                builder.samplePlayers(new ServerPing.SamplePlayer(renderer.legacy(line, protocol), HOVER_LINE_ID));
             }
         }
 
         Component version = response.version();
         if (version != null) {
-            builder.version(new ServerPing.Version(INCOMPATIBLE_PROTOCOL, renderer.legacy(version, hexColors)));
+            builder.version(new ServerPing.Version(INCOMPATIBLE_PROTOCOL, renderer.legacy(version, protocol)));
         }
         event.setPing(builder.build());
     }
