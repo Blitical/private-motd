@@ -52,7 +52,10 @@ public final class PlayerSessions {
             boolean hasTrustedPermission) {
         long now = clock.getAsLong();
         players.recordJoin(playerId, name, now, hasTrustedPermission);
-        sessionStarts.put(playerId, now);
+        Long replacedStart = sessionStarts.put(playerId, now);
+        if (replacedStart != null) {
+            players.addPlaytime(playerId, elapsedSeconds(replacedStart, now));
+        }
         if (address != null) {
             addresses.remember(address, playerId, now);
         }

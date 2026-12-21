@@ -21,6 +21,9 @@ import dev.blitical.privateMOTD.core.trust.ServerAccess;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Objects;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 
 /**
  * Forwards logins and disconnects to {@link PlayerSessions}.
@@ -30,6 +33,7 @@ final class VelocitySessionListener {
     private final @NotNull ProxyServer proxy;
     private final @NotNull PlayerSessions sessions;
     private final @NotNull ServerAccess serverAccess;
+    private final @NotNull ConcurrentMap<UUID, Player> online = new ConcurrentHashMap<>();
 
     VelocitySessionListener(@NotNull ProxyServer proxy, @NotNull PlayerSessions sessions,
             @NotNull ServerAccess serverAccess) {
@@ -47,10 +51,15 @@ final class VelocitySessionListener {
     @Subscribe(priority = Short.MIN_VALUE)
     public void onDisconnect(@NotNull DisconnectEvent event) {
         serverAccess.updateOnlinePlayers(proxy.getPlayerCount());
-        sessions.quit(event.getPlayer().getUniqueId());
+        // A second login for an online player is refused, or replaces the first; neither ends the other's session.
+        Player player = event.getPlayer();
+        if (online.remove(player.getUniqueId(), player)) {
+            sessions.quit(player.getUniqueId());
+        }
     }
 
     void startSession(@NotNull Player player) {
+        online.put(player.getUniqueId(), player);
         sessions.join(player.getUniqueId(), player.getUsername(), player.getRemoteAddress().getAddress(),
                 player.hasPermission(PlayerSessions.TRUSTED_PERMISSION));
     }
