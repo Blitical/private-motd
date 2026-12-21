@@ -14,6 +14,9 @@ package dev.blitical.privateMOTD.adapter.paper;
 import com.destroystokyo.paper.event.server.PaperServerListPingEvent;
 import com.destroystokyo.paper.event.server.PaperServerListPingEvent.ListedPlayerInfo;
 import com.destroystokyo.paper.network.StatusClient;
+import dev.blitical.privateMOTD.core.PrivateMotdServices;
+import dev.blitical.privateMOTD.core.ping.ConnectionContext;
+import dev.blitical.privateMOTD.core.ping.ConnectionInfo;
 import dev.blitical.privateMOTD.core.ping.Hostnames;
 import dev.blitical.privateMOTD.core.ping.PingPlanner;
 import dev.blitical.privateMOTD.core.ping.PingRequest;
@@ -42,20 +45,20 @@ final class PaperPingListener implements Listener {
 
     private final @NotNull PingPlanner planner;
     private final @NotNull TextRenderer renderer;
+    private final @NotNull ConnectionContext connections;
 
-    PaperPingListener(@NotNull PingPlanner planner, @NotNull TextRenderer renderer) {
-        this.planner = Objects.requireNonNull(planner, "planner");
-        this.renderer = Objects.requireNonNull(renderer, "renderer");
+    PaperPingListener(@NotNull PrivateMotdServices services) {
+        Objects.requireNonNull(services, "services");
+        this.planner = services.pings();
+        this.renderer = services.messages().renderer();
+        this.connections = services.connections();
     }
 
     // setMotd(String) is deprecated for motd(Component), which takes Paper's Adventure types rather than ours.
     @SuppressWarnings("deprecation")
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onPing(@NotNull PaperServerListPingEvent event) {
-        StatusClient client = event.getClient();
-        PingRequest request = new PingRequest(event.getAddress(), hostname(client), client.getProtocolVersion(),
-                event.getNumPlayers(), event.getMaxPlayers());
-        PingResponse response = planner.plan(request, true);
+        PingResponse response = planner.plan(request(event), true);
         if (response.ignored()) {
             event.setCancelled(true);
             return;
@@ -83,6 +86,16 @@ final class PaperPingListener implements Listener {
             event.setVersion(renderer.legacy(version));
             event.setProtocolVersion(INCOMPATIBLE_PROTOCOL);
         }
+    }
+
+    private @NotNull PingRequest request(@NotNull PaperServerListPingEvent event) {
+        ConnectionInfo info = connections.current();
+        if (info != null) {
+            return new PingRequest(event.getAddress(), info, event.getNumPlayers(), event.getMaxPlayers());
+        }
+        StatusClient client = event.getClient();
+        return new PingRequest(event.getAddress(), hostname(client), client.getProtocolVersion(),
+                event.getNumPlayers(), event.getMaxPlayers());
     }
 
     private static @Nullable String hostname(@NotNull StatusClient client) {

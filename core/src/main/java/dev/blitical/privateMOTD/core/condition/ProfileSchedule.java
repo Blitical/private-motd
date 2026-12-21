@@ -50,7 +50,7 @@ public final class ProfileSchedule {
      * @return a context with the online player count the server last reported
      */
     public @NotNull ConditionContext context() {
-        return context(serverAccess.current().onlinePlayers());
+        return context(serverAccess.onlinePlayers());
     }
 
     public @NotNull Profile current(@NotNull ConditionContext context) {

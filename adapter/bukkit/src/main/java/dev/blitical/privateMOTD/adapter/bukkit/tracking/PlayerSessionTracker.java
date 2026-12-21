@@ -12,6 +12,8 @@
 package dev.blitical.privateMOTD.adapter.bukkit.tracking;
 
 import dev.blitical.privateMOTD.core.player.PlayerSessions;
+import dev.blitical.privateMOTD.core.trust.ServerAccess;
+import org.bukkit.Server;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -24,23 +26,31 @@ import java.net.InetSocketAddress;
 import java.util.Objects;
 
 /**
- * Forwards joins and quits to {@link PlayerSessions}.
+ * Forwards joins and quits to {@link PlayerSessions}, and keeps the player count current between refreshes.
  */
 final class PlayerSessionTracker implements Listener {
 
+    private final @NotNull Server server;
     private final @NotNull PlayerSessions sessions;
+    private final @NotNull ServerAccess serverAccess;
 
-    PlayerSessionTracker(@NotNull PlayerSessions sessions) {
+    PlayerSessionTracker(@NotNull Server server, @NotNull PlayerSessions sessions,
+            @NotNull ServerAccess serverAccess) {
+        this.server = Objects.requireNonNull(server, "server");
         this.sessions = Objects.requireNonNull(sessions, "sessions");
+        this.serverAccess = Objects.requireNonNull(serverAccess, "serverAccess");
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onJoin(@NotNull PlayerJoinEvent event) {
+        serverAccess.updateOnlinePlayers(server.getOnlinePlayers().size());
         startSession(event.getPlayer());
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onQuit(@NotNull PlayerQuitEvent event) {
+        // The player who leaves is still listed as online during this event.
+        serverAccess.updateOnlinePlayers(server.getOnlinePlayers().size() - 1);
         sessions.quit(event.getPlayer().getUniqueId());
     }
 

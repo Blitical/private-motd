@@ -30,7 +30,7 @@ import java.util.UUID;
 public final class AccessLists {
 
     public static final AccessLists EMPTY = new AccessLists(false, true, Collections.<UUID, String>emptyMap(),
-            Collections.<UUID>emptySet(), Collections.<UUID>emptySet(), Collections.<String>emptySet(), 0);
+            Collections.<UUID>emptySet(), Collections.<UUID>emptySet(), Collections.<String>emptySet());
 
     private final boolean whitelistEnforced;
     private final boolean onlineMode;
@@ -39,14 +39,12 @@ public final class AccessLists {
     private final @NotNull Set<UUID> operators;
     private final @NotNull Set<UUID> bannedPlayers;
     private final @NotNull Set<String> bannedAddresses;
-    private final int onlinePlayers;
 
     /**
      * @param whitelisted the whitelisted players and their names as stored in the whitelist, which may be stale
      */
     public AccessLists(boolean whitelistEnforced, boolean onlineMode, @NotNull Map<UUID, String> whitelisted,
-            @NotNull Set<UUID> operators, @NotNull Set<UUID> bannedPlayers, @NotNull Set<String> bannedAddresses,
-            int onlinePlayers) {
+            @NotNull Set<UUID> operators, @NotNull Set<UUID> bannedPlayers, @NotNull Set<String> bannedAddresses) {
         Objects.requireNonNull(whitelisted, "whitelisted");
         Map<String, UUID> byName = new HashMap<>();
         for (Map.Entry<UUID, String> entry : whitelisted.entrySet()) {
@@ -64,7 +62,6 @@ public final class AccessLists {
                 Objects.requireNonNull(bannedPlayers, "bannedPlayers")));
         this.bannedAddresses = Collections.unmodifiableSet(new HashSet<>(
                 Objects.requireNonNull(bannedAddresses, "bannedAddresses")));
-        this.onlinePlayers = onlinePlayers;
     }
 
     /**
@@ -102,9 +99,5 @@ public final class AccessLists {
 
     public boolean isAddressBanned(@NotNull String address) {
         return bannedAddresses.contains(address);
-    }
-
-    public int onlinePlayers() {
-        return onlinePlayers;
     }
 }

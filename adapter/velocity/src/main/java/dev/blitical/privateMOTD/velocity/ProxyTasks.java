@@ -40,7 +40,10 @@ final class ProxyTasks {
             @NotNull PlayerSessions sessions, @NotNull VelocitySessionListener listener) {
         Scheduler scheduler = proxy.getScheduler();
         // A proxy has no whitelist, operators or bans of its own, so only the player count is shared.
-        scheduler.buildTask(plugin, () -> services.serverAccess().update(proxyAccess(proxy)))
+        scheduler.buildTask(plugin, () -> {
+            services.serverAccess().update(proxyAccess(proxy));
+            services.serverAccess().updateOnlinePlayers(proxy.getPlayerCount());
+        })
                 .repeat(ACCESS_REFRESH_SECONDS, TimeUnit.SECONDS)
                 .schedule();
         scheduler.buildTask(plugin, sessions::flushPlaytime)
@@ -62,7 +65,6 @@ final class ProxyTasks {
 
     private static @NotNull AccessLists proxyAccess(@NotNull ProxyServer proxy) {
         return new AccessLists(false, proxy.getConfiguration().isOnlineMode(), Collections.<UUID, String>emptyMap(),
-                Collections.<UUID>emptySet(), Collections.<UUID>emptySet(), Collections.<String>emptySet(),
-                proxy.getPlayerCount());
+                Collections.<UUID>emptySet(), Collections.<UUID>emptySet(), Collections.<String>emptySet());
     }
 }

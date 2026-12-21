@@ -17,11 +17,12 @@ import java.util.Objects;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
- * Holds the latest {@link AccessLists}, published by the adapter and read from any thread.
+ * Holds the latest {@link AccessLists} and player count, published by the adapter and read from any thread.
  */
 public final class ServerAccess {
 
     private final @NotNull AtomicReference<AccessLists> current = new AtomicReference<>(AccessLists.EMPTY);
+    private volatile int onlinePlayers;
 
     public @NotNull AccessLists current() {
         return current.get();
@@ -29,5 +30,13 @@ public final class ServerAccess {
 
     public void update(@NotNull AccessLists accessLists) {
         current.set(Objects.requireNonNull(accessLists, "accessLists"));
+    }
+
+    public int onlinePlayers() {
+        return onlinePlayers;
+    }
+
+    public void updateOnlinePlayers(int onlinePlayers) {
+        this.onlinePlayers = onlinePlayers;
     }
 }

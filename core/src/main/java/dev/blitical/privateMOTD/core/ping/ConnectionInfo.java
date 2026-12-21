@@ -11,22 +11,28 @@
 
 package dev.blitical.privateMOTD.core.ping;
 
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Objects;
+
 /**
- * What a client said in its handshake, which server APIs before Paper 1.20.6 do not expose.
+ * A connection about to ping: what the client said in its handshake, which server APIs before Paper 1.20.6 do not
+ * expose, and how the ping is treated.
  */
 public final class ConnectionInfo {
 
     private final @Nullable String hostname;
     private final int protocolVersion;
+    private final @NotNull PingDecision decision;
 
     /**
      * @param hostname the hostname normalized by {@link Hostnames#normalize}
      */
-    public ConnectionInfo(@Nullable String hostname, int protocolVersion) {
+    public ConnectionInfo(@Nullable String hostname, int protocolVersion, @NotNull PingDecision decision) {
         this.hostname = hostname;
         this.protocolVersion = protocolVersion;
+        this.decision = Objects.requireNonNull(decision, "decision");
     }
 
     public @Nullable String hostname() {
@@ -35,5 +41,9 @@ public final class ConnectionInfo {
 
     public int protocolVersion() {
         return protocolVersion;
+    }
+
+    public @NotNull PingDecision decision() {
+        return decision;
     }
 }

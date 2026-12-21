@@ -15,7 +15,9 @@ import com.velocitypowered.api.event.Subscribe;
 import com.velocitypowered.api.event.connection.DisconnectEvent;
 import com.velocitypowered.api.event.connection.PostLoginEvent;
 import com.velocitypowered.api.proxy.Player;
+import com.velocitypowered.api.proxy.ProxyServer;
 import dev.blitical.privateMOTD.core.player.PlayerSessions;
+import dev.blitical.privateMOTD.core.trust.ServerAccess;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Objects;
@@ -25,19 +27,26 @@ import java.util.Objects;
  */
 final class VelocitySessionListener {
 
+    private final @NotNull ProxyServer proxy;
     private final @NotNull PlayerSessions sessions;
+    private final @NotNull ServerAccess serverAccess;
 
-    VelocitySessionListener(@NotNull PlayerSessions sessions) {
+    VelocitySessionListener(@NotNull ProxyServer proxy, @NotNull PlayerSessions sessions,
+            @NotNull ServerAccess serverAccess) {
+        this.proxy = Objects.requireNonNull(proxy, "proxy");
+        this.serverAccess = Objects.requireNonNull(serverAccess, "serverAccess");
         this.sessions = Objects.requireNonNull(sessions, "sessions");
     }
 
     @Subscribe(priority = Short.MIN_VALUE)
     public void onLogin(@NotNull PostLoginEvent event) {
+        serverAccess.updateOnlinePlayers(proxy.getPlayerCount());
         startSession(event.getPlayer());
     }
 
     @Subscribe(priority = Short.MIN_VALUE)
     public void onDisconnect(@NotNull DisconnectEvent event) {
+        serverAccess.updateOnlinePlayers(proxy.getPlayerCount());
         sessions.quit(event.getPlayer().getUniqueId());
     }
 

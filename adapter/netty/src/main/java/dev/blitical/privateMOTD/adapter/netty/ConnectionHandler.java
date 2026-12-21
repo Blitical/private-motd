@@ -21,6 +21,7 @@ import dev.blitical.privateMOTD.core.login.LoginRequest;
 import dev.blitical.privateMOTD.core.login.LoginVerdict;
 import dev.blitical.privateMOTD.core.ping.ConnectionInfo;
 import dev.blitical.privateMOTD.core.ping.Hostnames;
+import dev.blitical.privateMOTD.core.ping.PingDecision;
 import io.netty.buffer.ByteBuf;
 import io.netty.channel.ChannelDuplexHandler;
 import io.netty.channel.ChannelHandlerContext;
@@ -141,7 +142,7 @@ final class ConnectionHandler extends ChannelDuplexHandler {
             return;
         }
         if (isLegacyPing(buffer)) {
-            if (layer.services().pings().ignores(remoteAddress, null)) {
+            if (layer.services().pings().decide(remoteAddress, null).ignored()) {
                 ignore(context, remoteAddress);
             } else {
                 passThroughBuffered(context);
@@ -163,22 +164,23 @@ final class ConnectionHandler extends ChannelDuplexHandler {
             return;
         }
 
-        ConnectionInfo handshakeInfo = new ConnectionInfo(Hostnames.normalize(handshake.hostname()),
-                handshake.protocolVersion());
-        info = handshakeInfo;
+        String hostname = Hostnames.normalize(handshake.hostname());
         if (handshake.nextState() == Handshake.LOGIN || handshake.nextState() == Handshake.TRANSFER) {
-            inspectLogin(context, buffer, handshake, remoteAddress, handshakeInfo);
+            inspectLogin(context, buffer, handshake, remoteAddress, hostname);
             return;
         }
         if (handshake.nextState() != Handshake.STATUS) {
             handleUnreadable(context, remoteAddress);
             return;
         }
-        if (layer.services().pings().ignores(remoteAddress, handshakeInfo.hostname())) {
+        PingDecision decision = layer.services().pings().decide(remoteAddress, hostname);
+        if (decision.ignored()) {
             ignore(context, remoteAddress);
             return;
         }
 
+        ConnectionInfo handshakeInfo = new ConnectionInfo(hostname, handshake.protocolVersion(), decision);
+        info = handshakeInfo;
         state = State.STATUS;
         ByteBuf handshakeBytes = buffered;
         buffered = null;
@@ -186,7 +188,7 @@ final class ConnectionHandler extends ChannelDuplexHandler {
     }
 
     private void inspectLogin(@NotNull ChannelHandlerContext context, @NotNull ByteBuf buffer,
-            @NotNull Handshake handshake, @NotNull InetAddress remoteAddress, @NotNull ConnectionInfo handshakeInfo) {
+            @NotNull Handshake handshake, @NotNull InetAddress remoteAddress, @Nullable String hostname) {
         LoginFilter logins = layer.services().logins();
         if (!logins.active()) {
             passThroughBuffered(context);
@@ -207,8 +209,7 @@ final class ConnectionHandler extends ChannelDuplexHandler {
             return;
         }
 
-        LoginRequest request = new LoginRequest(remoteAddress, handshakeInfo.hostname(), login.name(),
-                login.playerId());
+        LoginRequest request = new LoginRequest(remoteAddress, hostname, login.name(), login.playerId());
         switch (logins.decide(request)) {
             case ALLOW:
                 passThroughBuffered(context);
@@ -228,7 +229,7 @@ final class ConnectionHandler extends ChannelDuplexHandler {
      */
     private void handleUnreadable(@NotNull ChannelHandlerContext context, @NotNull InetAddress remoteAddress) {
         PrivateMotdServices services = layer.services();
-        boolean ignored = services.pings().ignores(remoteAddress, null)
+        boolean ignored = services.pings().decide(remoteAddress, null).ignored()
                 || (services.logins().active() && !services.trust().evaluate(remoteAddress, null).trusted());
         if (ignored) {
             ignore(context, remoteAddress);

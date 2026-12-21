@@ -59,7 +59,8 @@ public final class PrivateMOTDVelocity {
 
         proxy.getEventManager().register(this, new VelocityPingListener(services.pings(),
                 services.messages().renderer()));
-        VelocitySessionListener sessions = new VelocitySessionListener(started.sessions());
+        VelocitySessionListener sessions = new VelocitySessionListener(proxy, started.sessions(),
+                services.serverAccess());
         proxy.getEventManager().register(this, sessions);
         for (Player player : proxy.getAllPlayers()) {
             sessions.startSession(player);

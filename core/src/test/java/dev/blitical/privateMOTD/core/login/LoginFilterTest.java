@@ -129,7 +129,7 @@ class LoginFilterTest {
 
     private static AccessLists access(boolean whitelist, boolean onlineMode, UUID whitelisted, String name) {
         return new AccessLists(whitelist, onlineMode, Collections.singletonMap(whitelisted, name),
-                Collections.<UUID>emptySet(), Collections.<UUID>emptySet(), Collections.<String>emptySet(), 0);
+                Collections.<UUID>emptySet(), Collections.<UUID>emptySet(), Collections.<String>emptySet());
     }
 
     private static LoginRequest login(InetAddress address, String name, UUID playerId) {

@@ -25,7 +25,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Copies the whitelist, operators and bans into a {@link ServerAccess} snapshot. Must run on the server thread.
+ * Copies the whitelist, operators, bans and player count into {@link ServerAccess}. Must run on the server thread.
  */
 final class AccessListRefresher implements Runnable {
 
@@ -45,8 +45,8 @@ final class AccessListRefresher implements Runnable {
         }
 
         serverAccess.update(new AccessLists(server.hasWhitelist(), server.getOnlineMode(), whitelisted,
-                ids(server.getOperators()), ids(server.getBannedPlayers()), server.getIPBans(),
-                server.getOnlinePlayers().size()));
+                ids(server.getOperators()), ids(server.getBannedPlayers()), server.getIPBans()));
+        serverAccess.updateOnlinePlayers(server.getOnlinePlayers().size());
     }
 
     private static @NotNull Set<UUID> ids(@NotNull Set<OfflinePlayer> players) {

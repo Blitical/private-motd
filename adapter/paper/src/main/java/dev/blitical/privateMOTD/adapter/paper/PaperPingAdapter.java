@@ -34,7 +34,7 @@ public final class PaperPingAdapter implements PingAdapter {
 
     @Override
     public void enable(@NotNull Plugin plugin, @NotNull PrivateMotdServices services) {
-        PaperPingListener listener = new PaperPingListener(services.pings(), services.messages().renderer());
+        PaperPingListener listener = new PaperPingListener(services);
         plugin.getServer().getPluginManager().registerEvents(listener, plugin);
 
         NetworkLayer layer = new NetworkLayer(services, false);

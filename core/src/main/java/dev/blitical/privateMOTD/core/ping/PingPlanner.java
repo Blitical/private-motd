@@ -17,7 +17,6 @@ import dev.blitical.privateMOTD.core.config.Configuration;
 import dev.blitical.privateMOTD.core.config.ConfigurationManager;
 import dev.blitical.privateMOTD.core.config.profile.AudienceResponse;
 import dev.blitical.privateMOTD.core.config.profile.MotdEntry;
-import dev.blitical.privateMOTD.core.config.profile.PingMode;
 import dev.blitical.privateMOTD.core.config.profile.PlayerCountMode;
 import dev.blitical.privateMOTD.core.config.profile.Profile;
 import dev.blitical.privateMOTD.core.text.TextRenderer;
@@ -53,11 +52,12 @@ public final class PingPlanner {
     }
 
     /**
-     * @return whether the profile in effect leaves pings from this client unanswered
+     * @return how the profile in effect treats pings from this client
      */
-    public boolean ignores(@NotNull InetAddress address, @Nullable String hostname) {
+    public @NotNull PingDecision decide(@NotNull InetAddress address, @Nullable String hostname) {
         TrustDecision decision = trust.evaluate(address, hostname);
-        return audienceFor(decision, schedule.context()).ping() == PingMode.IGNORE;
+        Profile profile = schedule.current(schedule.context());
+        return new PingDecision(decision, decision.trusted() ? profile.trusted() : profile.untrusted());
     }
 
     /**
@@ -65,13 +65,14 @@ public final class PingPlanner {
      *         audience's answer instead
      */
     public @NotNull PingResponse plan(@NotNull PingRequest request, boolean canIgnore) {
-        TrustDecision decision = trust.evaluate(request.address(), request.hostname());
-        ConditionContext context = schedule.context(request.onlinePlayers());
-        AudienceResponse audience = audienceFor(decision, context);
-        if (canIgnore && audience.ping() == PingMode.IGNORE) {
-            return PingResponse.ignore(decision);
+        PingDecision made = request.decision();
+        PingDecision decision = made == null ? decide(request.address(), request.hostname()) : made;
+        if (canIgnore && decision.ignored()) {
+            return PingResponse.ignore(decision.trust());
         }
 
+        AudienceResponse audience = decision.audience();
+        ConditionContext context = schedule.context(request.onlinePlayers());
         Configuration owner = configuration.configuration();
         TagResolver placeholders = PingPlaceholders.of(request);
         MotdEntry entry = pick(audience.motd(), context);
@@ -79,14 +80,8 @@ public final class PingPlanner {
         String versionText = audience.version().text();
         Component version = versionText == null ? null : texts.parse(owner, versionText, placeholders);
 
-        return PingResponse.answer(decision, motd, audience.players().count() == PlayerCountMode.HIDDEN,
+        return PingResponse.answer(decision.trust(), motd, audience.players().count() == PlayerCountMode.HIDDEN,
                 hover(owner, audience.players().hover(), placeholders), version);
-    }
-
-    private @NotNull AudienceResponse audienceFor(@NotNull TrustDecision decision,
-            @NotNull ConditionContext context) {
-        Profile profile = schedule.current(context);
-        return decision.trusted() ? profile.trusted() : profile.untrusted();
     }
 
     private @Nullable List<Component> hover(@NotNull Configuration owner, @Nullable List<String> lines,

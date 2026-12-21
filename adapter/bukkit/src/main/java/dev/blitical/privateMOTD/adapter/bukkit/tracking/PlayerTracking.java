@@ -46,7 +46,8 @@ public final class PlayerTracking {
         AccessListRefresher refresher = new AccessListRefresher(plugin.getServer(), services.serverAccess());
         scheduler.runTaskTimer(plugin, refresher, 0, ACCESS_REFRESH_TICKS);
 
-        PlayerSessionTracker tracker = new PlayerSessionTracker(sessions);
+        PlayerSessionTracker tracker = new PlayerSessionTracker(plugin.getServer(), sessions,
+                services.serverAccess());
         plugin.getServer().getPluginManager().registerEvents(tracker, plugin);
         for (Player player : plugin.getServer().getOnlinePlayers()) {
             tracker.startSession(player);

@@ -79,8 +79,7 @@ final class StatusRewriter {
         JsonObject players = status.has("players") && status.get("players").isJsonObject()
                 ? status.getAsJsonObject("players")
                 : null;
-        PingRequest request = new PingRequest(address, info.hostname(), info.protocolVersion(),
-                intOrZero(players, "online"), intOrZero(players, "max"));
+        PingRequest request = new PingRequest(address, info, intOrZero(players, "online"), intOrZero(players, "max"));
         PingResponse response = planner.plan(request, false);
         boolean hexColors = info.protocolVersion() >= FIRST_HEX_COLOR_PROTOCOL;
         boolean changed = applyPlayers(status, players, response, hexColors);

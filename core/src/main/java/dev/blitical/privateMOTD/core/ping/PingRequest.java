@@ -29,17 +29,30 @@ public final class PingRequest {
     private final int protocolVersion;
     private final int onlinePlayers;
     private final int maxPlayers;
+    private final @Nullable PingDecision decision;
 
     /**
      * @param hostname the hostname from the handshake, normalized by {@link Hostnames#normalize}
      */
     public PingRequest(@NotNull InetAddress address, @Nullable String hostname, int protocolVersion,
             int onlinePlayers, int maxPlayers) {
+        this(address, hostname, protocolVersion, onlinePlayers, maxPlayers, null);
+    }
+
+    public PingRequest(@NotNull InetAddress address, @NotNull ConnectionInfo connection, int onlinePlayers,
+            int maxPlayers) {
+        this(address, connection.hostname(), connection.protocolVersion(), onlinePlayers, maxPlayers,
+                connection.decision());
+    }
+
+    private PingRequest(@NotNull InetAddress address, @Nullable String hostname, int protocolVersion,
+            int onlinePlayers, int maxPlayers, @Nullable PingDecision decision) {
         this.address = Objects.requireNonNull(address, "address");
         this.hostname = hostname;
         this.protocolVersion = protocolVersion;
         this.onlinePlayers = onlinePlayers;
         this.maxPlayers = maxPlayers;
+        this.decision = decision;
     }
 
     public @NotNull InetAddress address() {
@@ -63,5 +76,12 @@ public final class PingRequest {
 
     public int maxPlayers() {
         return maxPlayers;
+    }
+
+    /**
+     * @return what was decided when the client connected, or {@code null} when the network layer did not see it
+     */
+    @Nullable PingDecision decision() {
+        return decision;
     }
 }
