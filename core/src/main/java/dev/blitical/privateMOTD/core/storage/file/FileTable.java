@@ -18,12 +18,15 @@ import org.jetbrains.annotations.Nullable;
 import java.io.BufferedReader;
 import java.io.BufferedWriter;
 import java.io.IOException;
+import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.Collection;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
@@ -44,6 +47,7 @@ final class FileTable<V> {
     private final @NotNull Logger logger;
     private final @NotNull ConcurrentMap<String, V> rows = new ConcurrentHashMap<>();
     private final @NotNull AtomicBoolean dirty = new AtomicBoolean();
+    private volatile boolean loaded;
 
     FileTable(@NotNull Path file, @NotNull RowCodec<V> codec, @NotNull Logger logger) {
         this.file = Objects.requireNonNull(file, "file");
@@ -51,45 +55,42 @@ final class FileTable<V> {
         this.logger = Objects.requireNonNull(logger, "logger");
     }
 
-    void load() throws StorageException {
-        if (!Files.isRegularFile(file)) {
+    /**
+     * Reads the file unless that already worked. Until it does the table refuses every use, so an unreadable file is
+     * never replaced by an empty one.
+     */
+    private void load() throws StorageException {
+        if (loaded) {
             return;
         }
-        try (BufferedReader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
-            String line;
-            int lineNumber = 0;
-            while ((line = reader.readLine()) != null) {
-                lineNumber++;
-                if (line.isEmpty()) {
-                    continue;
+        synchronized (this) {
+            if (!loaded) {
+                if (!Files.notExists(file)) {
+                    rows.putAll(read());
                 }
-                try {
-                    V row = codec.decode(split(line));
-                    rows.put(codec.key(row), row);
-                } catch (IllegalArgumentException exception) {
-                    logger.warning(file.getFileName() + " line " + lineNumber + " is unreadable and is skipped: "
-                            + exception.getMessage());
-                }
+                loaded = true;
             }
-        } catch (IOException exception) {
-            throw new StorageException("Could not read " + file, exception);
         }
     }
 
-    @NotNull Collection<V> values() {
+    @NotNull Collection<V> values() throws StorageException {
+        load();
         return rows.values();
     }
 
-    @Nullable V get(@NotNull String key) {
+    @Nullable V get(@NotNull String key) throws StorageException {
+        load();
         return rows.get(key);
     }
 
-    void put(@NotNull V row) {
+    void put(@NotNull V row) throws StorageException {
+        load();
         rows.put(codec.key(row), row);
         dirty.set(true);
     }
 
-    void removeIf(@NotNull Predicate<V> condition) {
+    void removeIf(@NotNull Predicate<V> condition) throws StorageException {
+        load();
         if (rows.values().removeIf(condition)) {
             dirty.set(true);
         }
@@ -102,6 +103,7 @@ final class FileTable<V> {
 
         Path temporary = file.resolveSibling(file.getFileName() + ".tmp");
         try {
+            Files.createDirectories(file.getParent());
             try (BufferedWriter writer = Files.newBufferedWriter(temporary, StandardCharsets.UTF_8)) {
                 for (V row : rows.values()) {
                     writer.write(join(codec.encode(row)));
@@ -112,6 +114,41 @@ final class FileTable<V> {
         } catch (IOException exception) {
             dirty.set(true);
             throw new StorageException("Could not write " + file, exception);
+        }
+    }
+
+    private @NotNull Map<String, V> read() throws StorageException {
+        Map<String, V> read = new HashMap<>();
+        int skipped = 0;
+        String firstProblem = null;
+        // Unlike Files.newBufferedReader, this replaces damaged characters instead of giving up on the whole file.
+        try (BufferedReader reader = new BufferedReader(
+                new InputStreamReader(Files.newInputStream(file), StandardCharsets.UTF_8))) {
+            String line;
+            int lineNumber = 0;
+            while ((line = reader.readLine()) != null) {
+                lineNumber++;
+                if (line.isEmpty()) {
+                    continue;
+                }
+                try {
+                    V row = codec.decode(split(line));
+                    read.put(codec.key(row), row);
+                } catch (IllegalArgumentException exception) {
+                    if (skipped++ == 0) {
+                        firstProblem = "line " + lineNumber + ": " + exception.getMessage();
+                    }
+                }
+            }
+            if (skipped > 0) {
+                Path backup = file.resolveSibling(file.getFileName() + ".bak");
+                Files.copy(file, backup, StandardCopyOption.REPLACE_EXISTING);
+                logger.warning("Skipped " + skipped + " unreadable lines of " + file.getFileName()
+                        + " and kept the original as " + backup.getFileName() + "; first " + firstProblem);
+            }
+            return read;
+        } catch (IOException exception) {
+            throw new StorageException("Could not read " + file, exception);
         }
     }
 

@@ -51,6 +51,7 @@ public final class FileStorage implements Storage {
     private final @NotNull KnownAddressRepository knownAddresses;
     private final @NotNull PlayerRepository players;
     private @Nullable ScheduledExecutorService flusher;
+    private volatile boolean flushFailing;
 
     public FileStorage(@NotNull Path dataFolder, @NotNull Logger logger) {
         this.directory = Objects.requireNonNull(dataFolder, "dataFolder").resolve(DIRECTORY);
@@ -88,15 +89,6 @@ public final class FileStorage implements Storage {
 
     @Override
     public synchronized void initialize() throws StorageException {
-        try {
-            Files.createDirectories(directory);
-        } catch (IOException exception) {
-            throw new StorageException("Could not create " + directory, exception);
-        }
-        for (FileTable<?> table : tables()) {
-            table.load();
-        }
-
         if (flusher == null) {
             ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor(task -> {
                 Thread thread = new Thread(task, "PrivateMOTD File Storage");
@@ -105,6 +97,12 @@ public final class FileStorage implements Storage {
             });
             scheduler.scheduleWithFixedDelay(this::flushQuietly, FLUSH_SECONDS, FLUSH_SECONDS, TimeUnit.SECONDS);
             flusher = scheduler;
+        }
+
+        try {
+            Files.createDirectories(directory);
+        } catch (IOException exception) {
+            throw new StorageException("Could not create " + directory, exception);
         }
     }
 
@@ -119,13 +117,17 @@ public final class FileStorage implements Storage {
     }
 
     private void flushQuietly() {
+        boolean failed = false;
         for (FileTable<?> table : tables()) {
             try {
                 table.flush();
             } catch (StorageException exception) {
-                logger.log(Level.WARNING, exception.getMessage(), exception);
+                logger.log(flushFailing ? Level.FINE : Level.WARNING,
+                        exception.getMessage() + "; retrying every few seconds", exception);
+                failed = true;
             }
         }
+        flushFailing = failed;
     }
 
     private @NotNull List<FileTable<?>> tables() {

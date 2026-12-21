@@ -13,6 +13,7 @@ package dev.blitical.privateMOTD.core.storage.file;
 
 import dev.blitical.privateMOTD.core.address.KnownAddress;
 import dev.blitical.privateMOTD.core.address.KnownAddressRepository;
+import dev.blitical.privateMOTD.core.storage.StorageException;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
@@ -34,7 +35,7 @@ final class FileKnownAddressRepository implements KnownAddressRepository {
     }
 
     @Override
-    public @NotNull Collection<KnownAddress> loadAll() {
+    public @NotNull Collection<KnownAddress> loadAll() throws StorageException {
         return new ArrayList<>(table.values());
     }
 
@@ -44,19 +45,19 @@ final class FileKnownAddressRepository implements KnownAddressRepository {
     }
 
     @Override
-    public void save(@NotNull Collection<KnownAddress> knownAddresses) {
+    public void save(@NotNull Collection<KnownAddress> knownAddresses) throws StorageException {
         for (KnownAddress knownAddress : knownAddresses) {
             table.put(knownAddress);
         }
     }
 
     @Override
-    public void deleteByPlayer(@NotNull UUID playerId) {
+    public void deleteByPlayer(@NotNull UUID playerId) throws StorageException {
         table.removeIf(knownAddress -> knownAddress.playerId().equals(playerId));
     }
 
     @Override
-    public void deleteOlderThan(long cutoffMillis) {
+    public void deleteOlderThan(long cutoffMillis) throws StorageException {
         table.removeIf(knownAddress -> knownAddress.lastSeenMillis() < cutoffMillis);
     }
 

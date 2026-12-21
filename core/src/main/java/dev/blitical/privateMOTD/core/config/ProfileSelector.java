@@ -35,6 +35,7 @@ public final class ProfileSelector {
     private final @NotNull Executor writeExecutor;
     private final @NotNull Logger logger;
     private volatile @Nullable String lastStored;
+    private volatile boolean restored;
 
     /**
      * @param serverName the name this server remembers its profile under, or {@code null} when it has the storage to
@@ -50,32 +51,33 @@ public final class ProfileSelector {
     }
 
     /**
-     * Activates the profile saved by the last switch, if it still exists. Blocks, so call it while enabling.
+     * Activates the profile saved by the last switch, if that has not worked yet, and follows switches made by other
+     * servers with the same name when the storage is {@code shared}. Blocks, so only call it while enabling and on
+     * the write executor.
      */
-    public void restore() {
-        String saved;
-        try {
-            saved = state.get(stateKey);
-            lastStored = saved;
-            if (saved == null) {
-                saved = state.get(ACTIVE_PROFILE);
-            }
-        } catch (StorageException exception) {
-            logger.log(Level.WARNING, "Could not read the saved profile, so the default profile is active",
-                    exception);
-            return;
+    public void synchronize(boolean shared) throws StorageException {
+        if (!restored) {
+            restore();
+        } else if (shared) {
+            refresh();
+        }
+    }
+
+    private void restore() throws StorageException {
+        String saved = state.get(stateKey);
+        lastStored = saved;
+        if (saved == null) {
+            saved = state.get(ACTIVE_PROFILE);
         }
 
+        restored = true;
         if (saved != null && !configuration.switchProfile(saved)) {
             logger.warning("The saved profile \"" + saved + "\" no longer exists, so the default profile \""
                     + configuration.activeProfile().name() + "\" is active");
         }
     }
 
-    /**
-     * Follows a switch made by another server with the same name. Blocks, so only call it on the write executor.
-     */
-    public void refresh() throws StorageException {
+    private void refresh() throws StorageException {
         String stored = state.get(stateKey);
         if (stored == null || stored.equals(lastStored)) {
             return;
@@ -102,6 +104,7 @@ public final class ProfileSelector {
             return ProfileSwitch.UNKNOWN;
         }
 
+        restored = true;
         writeExecutor.execute(() -> {
             try {
                 state.set(stateKey, profileName);

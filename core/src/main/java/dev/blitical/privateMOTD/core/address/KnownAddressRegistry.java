@@ -59,6 +59,7 @@ public final class KnownAddressRegistry implements RecordSync.Records {
         return sync;
     }
 
+    @Override
     public void load() throws StorageException {
         for (KnownAddress knownAddress : repository.loadAll()) {
             put(knownAddress.address(), knownAddress.playerId(), knownAddress.lastSeenMillis());

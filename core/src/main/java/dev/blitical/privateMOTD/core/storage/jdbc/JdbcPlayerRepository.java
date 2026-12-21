@@ -25,6 +25,7 @@ import java.util.Collection;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Function;
+import java.util.logging.Logger;
 
 final class JdbcPlayerRepository implements PlayerRepository {
 
@@ -42,10 +43,10 @@ final class JdbcPlayerRepository implements PlayerRepository {
     private final @NotNull String updateManuallyTrusted;
     private final @NotNull String updateManuallyDenied;
 
-    JdbcPlayerRepository(@NotNull Database database, @NotNull SqlDialect dialect) {
+    JdbcPlayerRepository(@NotNull Database database, @NotNull SqlDialect dialect, @NotNull Logger logger) {
         this.database = Objects.requireNonNull(database, "database");
         Objects.requireNonNull(dialect, "dialect");
-        this.tracker = new ChangeTracker(TABLE, COLUMNS, dialect);
+        this.tracker = new ChangeTracker(TABLE, COLUMNS, dialect, logger);
         this.insertIfMissing = dialect.insertIfMissing() + TABLE + " (" + COLUMNS
                 + ") VALUES (?, ?, ?, ?, 0, 0, 0, 0)";
         this.updateJoin = update(dialect, "name = ?, last_seen = ?");

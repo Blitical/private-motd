@@ -21,6 +21,7 @@ import org.jetbrains.annotations.NotNull;
 
 import java.nio.file.Path;
 import java.util.Objects;
+import java.util.logging.Logger;
 
 public final class JdbcStorage implements Storage {
 
@@ -34,40 +35,41 @@ public final class JdbcStorage implements Storage {
     private final @NotNull PlayerRepository players;
 
     private JdbcStorage(@NotNull String name, boolean shared, @NotNull ConnectionProvider connections,
-            @NotNull SqlDialect dialect) {
+            @NotNull SqlDialect dialect, @NotNull Logger logger) {
         this.name = name;
         this.shared = shared;
         this.database = new Database(connections);
-        this.knownAddresses = new JdbcKnownAddressRepository(database, dialect);
+        this.knownAddresses = new JdbcKnownAddressRepository(database, dialect, logger);
         this.pluginState = new JdbcPluginStateRepository(database, dialect);
-        this.players = new JdbcPlayerRepository(database, dialect);
+        this.players = new JdbcPlayerRepository(database, dialect, logger);
     }
 
     /**
      * @throws IllegalStateException when the server bundles no driver for the configured database
      */
-    public static @NotNull JdbcStorage create(@NotNull StorageSettings settings, @NotNull Path dataFolder) {
+    public static @NotNull JdbcStorage create(@NotNull StorageSettings settings, @NotNull Path dataFolder,
+            @NotNull Logger logger) {
         Objects.requireNonNull(settings, "settings");
         Objects.requireNonNull(dataFolder, "dataFolder");
 
         switch (settings.type()) {
             case SQLITE:
-                return sqlite(dataFolder);
+                return sqlite(dataFolder, logger);
             case MYSQL:
                 MySqlSettings mysql = Objects.requireNonNull(settings.mysql(), "mysql");
                 DriverManagerConnectionProvider connections = DriverManagerConnectionProvider.mysql(mysql.host(),
                         mysql.port(), mysql.database(), mysql.username(), mysql.password());
-                return new JdbcStorage("MySQL", true, connections, SqlDialect.MYSQL);
+                return new JdbcStorage("MySQL", true, connections, SqlDialect.MYSQL, logger);
             default:
                 throw new IllegalStateException("Unsupported storage type " + settings.type());
         }
     }
 
-    public static @NotNull JdbcStorage sqlite(@NotNull Path dataFolder) {
+    public static @NotNull JdbcStorage sqlite(@NotNull Path dataFolder, @NotNull Logger logger) {
         Objects.requireNonNull(dataFolder, "dataFolder");
         DriverManagerConnectionProvider connections =
                 DriverManagerConnectionProvider.sqlite(dataFolder.resolve(SQLITE_FILE).toFile());
-        return new JdbcStorage("SQLite", false, connections, SqlDialect.SQLITE);
+        return new JdbcStorage("SQLite", false, connections, SqlDialect.SQLITE, logger);
     }
 
     @Override

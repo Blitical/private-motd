@@ -21,8 +21,8 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 
 /**
- * Retries failed saves and picks up what other servers changed in a shared storage. Run it every few seconds on the
- * storage executor.
+ * Loads the stored data, retries whatever failed and picks up what other servers changed in a shared storage. Run it every few seconds on the
+ * storage executor, and once while enabling.
  */
 public final class StorageSynchronizer implements Runnable {
 
@@ -31,6 +31,7 @@ public final class StorageSynchronizer implements Runnable {
     private final @NotNull PlayerDirectory players;
     private final @NotNull ProfileSelector profiles;
     private final @NotNull Logger logger;
+    private boolean profileFailing;
 
     /**
      * @param shared whether other servers may use the same storage
@@ -48,17 +49,13 @@ public final class StorageSynchronizer implements Runnable {
     public void run() {
         knownAddresses.sync().synchronize(shared);
         players.sync().synchronize(shared);
-        if (shared) {
-            refreshProfile();
-        }
-    }
-
-    private void refreshProfile() {
         try {
-            profiles.refresh();
+            profiles.synchronize(shared);
+            profileFailing = false;
         } catch (StorageException | RuntimeException exception) {
-            // The records come from the same storage and already warn when it fails.
-            logger.log(Level.FINE, "Could not check the active profile", exception);
+            logger.log(profileFailing ? Level.FINE : Level.WARNING,
+                    "Could not read the saved profile; retrying every few seconds", exception);
+            profileFailing = true;
         }
     }
 }

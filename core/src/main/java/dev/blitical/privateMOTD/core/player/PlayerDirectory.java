@@ -49,6 +49,7 @@ public final class PlayerDirectory implements RecordSync.Records {
         return sync;
     }
 
+    @Override
     public void load() throws StorageException {
         for (PlayerRecord record : repository.loadAll()) {
             accept(record);

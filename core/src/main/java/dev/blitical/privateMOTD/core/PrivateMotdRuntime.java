@@ -96,14 +96,14 @@ public final class PrivateMotdRuntime implements AutoCloseable {
                 : null;
         ProfileSelector profiles =
                 new ProfileSelector(configuration, storage.pluginState(), serverName, executor, logger);
-        profiles.restore();
 
         KnownAddressRegistry knownAddresses = new KnownAddressRegistry(storage.knownAddresses(), executor, logger);
         PlayerDirectory players = new PlayerDirectory(storage.players(), executor, logger);
-        loadRecords(knownAddresses, players, logger);
-        executor.scheduleWithFixedDelay(
-                new StorageSynchronizer(storage.shared(), knownAddresses, players, profiles, logger),
-                STORAGE_SYNC_SECONDS, STORAGE_SYNC_SECONDS, TimeUnit.SECONDS);
+        StorageSynchronizer synchronizer =
+                new StorageSynchronizer(storage.shared(), knownAddresses, players, profiles, logger);
+        // Until the records load nobody is trusted, which hides the MOTD rather than exposing it.
+        synchronizer.run();
+        executor.scheduleWithFixedDelay(synchronizer, STORAGE_SYNC_SECONDS, STORAGE_SYNC_SECONDS, TimeUnit.SECONDS);
 
         ServerAccess serverAccess = new ServerAccess();
         TrustEvaluator trust = new TrustEvaluator(configuration, players, knownAddresses, serverAccess, CLOCK);
@@ -166,17 +166,6 @@ public final class PrivateMotdRuntime implements AutoCloseable {
             logger.log(Level.WARNING, "Every server without a storage.server_name now shares its active profile",
                     exception);
             return null;
-        }
-    }
-
-    private static void loadRecords(@NotNull KnownAddressRegistry knownAddresses, @NotNull PlayerDirectory players,
-            @NotNull Logger logger) {
-        try {
-            knownAddresses.load();
-            players.load();
-        } catch (StorageException exception) {
-            // Failing closed: without records nobody is trusted, which hides the MOTD rather than exposing it.
-            logger.log(Level.SEVERE, "Could not load player records; only trusted addresses see the MOTD", exception);
         }
     }
 }

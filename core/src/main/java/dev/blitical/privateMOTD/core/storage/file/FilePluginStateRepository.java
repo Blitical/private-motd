@@ -12,6 +12,7 @@
 package dev.blitical.privateMOTD.core.storage.file;
 
 import dev.blitical.privateMOTD.core.storage.PluginStateRepository;
+import dev.blitical.privateMOTD.core.storage.StorageException;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -30,13 +31,13 @@ final class FilePluginStateRepository implements PluginStateRepository {
     }
 
     @Override
-    public @Nullable String get(@NotNull String name) {
+    public @Nullable String get(@NotNull String name) throws StorageException {
         String[] entry = table.get(name);
         return entry == null ? null : entry[1];
     }
 
     @Override
-    public void set(@NotNull String name, @NotNull String value) {
+    public void set(@NotNull String name, @NotNull String value) throws StorageException {
         table.put(new String[] {name, value});
     }
 

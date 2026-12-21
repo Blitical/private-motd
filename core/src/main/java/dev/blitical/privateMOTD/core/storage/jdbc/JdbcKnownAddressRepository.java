@@ -24,6 +24,7 @@ import java.sql.Statement;
 import java.util.Collection;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.logging.Logger;
 
 final class JdbcKnownAddressRepository implements KnownAddressRepository {
 
@@ -35,10 +36,10 @@ final class JdbcKnownAddressRepository implements KnownAddressRepository {
     private final @NotNull String insertIfMissing;
     private final @NotNull String updateLastSeen;
 
-    JdbcKnownAddressRepository(@NotNull Database database, @NotNull SqlDialect dialect) {
+    JdbcKnownAddressRepository(@NotNull Database database, @NotNull SqlDialect dialect, @NotNull Logger logger) {
         this.database = Objects.requireNonNull(database, "database");
         Objects.requireNonNull(dialect, "dialect");
-        this.tracker = new ChangeTracker(TABLE, COLUMNS, dialect);
+        this.tracker = new ChangeTracker(TABLE, COLUMNS, dialect, logger);
         this.insertIfMissing = dialect.insertIfMissing() + TABLE + " (" + COLUMNS + ") VALUES (?, ?, 0)";
         this.updateLastSeen = "UPDATE " + TABLE + " SET last_seen = ?, " + ChangeTracker.COLUMN + " = "
                 + dialect.nowMillis() + " WHERE address = ? AND player_id = ? AND last_seen <= ?";

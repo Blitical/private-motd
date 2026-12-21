@@ -14,6 +14,7 @@ package dev.blitical.privateMOTD.core.storage.file;
 import dev.blitical.privateMOTD.core.player.PlayerChange;
 import dev.blitical.privateMOTD.core.player.PlayerRecord;
 import dev.blitical.privateMOTD.core.player.PlayerRepository;
+import dev.blitical.privateMOTD.core.storage.StorageException;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
@@ -35,7 +36,7 @@ final class FilePlayerRepository implements PlayerRepository {
     }
 
     @Override
-    public @NotNull Collection<PlayerRecord> loadAll() {
+    public @NotNull Collection<PlayerRecord> loadAll() throws StorageException {
         return new ArrayList<>(table.values());
     }
 
@@ -45,7 +46,7 @@ final class FilePlayerRepository implements PlayerRepository {
     }
 
     @Override
-    public void save(@NotNull Collection<PlayerChange> changes) {
+    public void save(@NotNull Collection<PlayerChange> changes) throws StorageException {
         for (PlayerChange change : changes) {
             PlayerRecord changed = change.applyTo(table.get(change.playerId().toString()));
             if (changed != null) {

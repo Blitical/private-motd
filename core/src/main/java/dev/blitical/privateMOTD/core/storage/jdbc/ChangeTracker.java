@@ -22,6 +22,7 @@ import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.logging.Logger;
 
 /**
  * Finds the rows of one table that changed since the last look, through a column every write sets to the database's
@@ -36,15 +37,19 @@ final class ChangeTracker {
     private final @NotNull String table;
     private final @NotNull String columns;
     private final @NotNull SqlDialect dialect;
+    private final @NotNull Logger logger;
     private long seenUntilMillis;
+    private boolean warnedAboutRows;
 
     /**
      * @param columns the columns to read, separated by commas
      */
-    ChangeTracker(@NotNull String table, @NotNull String columns, @NotNull SqlDialect dialect) {
+    ChangeTracker(@NotNull String table, @NotNull String columns, @NotNull SqlDialect dialect,
+            @NotNull Logger logger) {
         this.table = Objects.requireNonNull(table, "table");
         this.columns = Objects.requireNonNull(columns, "columns");
         this.dialect = Objects.requireNonNull(dialect, "dialect");
+        this.logger = Objects.requireNonNull(logger, "logger");
     }
 
     /**
@@ -83,11 +88,22 @@ final class ChangeTracker {
             try (ResultSet results = statement.executeQuery()) {
                 List<T> rows = new ArrayList<>();
                 while (results.next()) {
-                    rows.add(reader.read(results));
+                    try {
+                        rows.add(reader.read(results));
+                    } catch (IllegalArgumentException exception) {
+                        warnAboutRow(exception);
+                    }
                 }
                 seenUntilMillis = nowMillis;
                 return rows;
             }
+        }
+    }
+
+    private void warnAboutRow(@NotNull IllegalArgumentException problem) {
+        if (!warnedAboutRows) {
+            warnedAboutRows = true;
+            logger.warning("Skipping unreadable rows of " + table + ", such as: " + problem.getMessage());
         }
     }
 

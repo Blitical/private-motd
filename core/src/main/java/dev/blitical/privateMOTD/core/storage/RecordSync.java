@@ -21,7 +21,8 @@ import java.util.logging.Logger;
 
 /**
  * Moves one kind of record between memory and the storage, always on {@code executor}, which must be
- * single-threaded. Changes that could not be saved are tried again at the next synchronization.
+ * single-threaded. Whatever fails is tried again at the next synchronization. Nothing is saved before the stored
+ * records are loaded, so a failed load never leads to them being overwritten.
  */
 public final class RecordSync {
 
@@ -30,6 +31,7 @@ public final class RecordSync {
     private final @NotNull Executor executor;
     private final @NotNull Logger logger;
     private final @NotNull AtomicBoolean saveQueued = new AtomicBoolean();
+    private boolean loaded;
     private boolean failing;
 
     /**
@@ -50,22 +52,30 @@ public final class RecordSync {
         if (saveQueued.compareAndSet(false, true)) {
             executor.execute(() -> {
                 saveQueued.set(false);
-                run(records::save);
+                run(this::save);
             });
         }
     }
 
     /**
-     * Saves what is still pending and, with {@code shared} storage, picks up what other servers changed. Blocks, so
-     * only call it on the executor.
+     * Loads the records if that has not worked yet, saves what is still pending and, with {@code shared} storage,
+     * picks up what other servers changed. Blocks, so only call it while enabling and on the executor.
      */
     public void synchronize(boolean shared) {
         run(() -> {
-            records.save();
+            save();
             if (shared) {
                 records.refresh();
             }
         });
+    }
+
+    private void save() throws StorageException {
+        if (!loaded) {
+            records.load();
+            loaded = true;
+        }
+        records.save();
     }
 
     private void run(@NotNull StorageTask task) {
@@ -73,7 +83,7 @@ public final class RecordSync {
             task.run();
             if (failing) {
                 failing = false;
-                logger.info("The " + description + " are being saved again");
+                logger.info("The " + description + " are in sync with the storage again");
             }
         } catch (StorageException | RuntimeException exception) {
             logger.log(failing ? Level.FINE : Level.WARNING, "Could not synchronize the " + description
@@ -86,6 +96,8 @@ public final class RecordSync {
      * The records in memory. Only called on the executor.
      */
     public interface Records {
+
+        void load() throws StorageException;
 
         void save() throws StorageException;
 
