@@ -1,0 +1,6 @@
+PrivateMOTD bundles MariaDB Connector/J, licensed under the GNU Lesser General Public License 2.1 or later; see
+LGPL-2.1.txt. Its packages were moved from org.mariadb to dev.blitical.privateMOTD.libs.mariadb, and its classes for
+specific Java versions were left out. It is otherwise unchanged.
+
+Source code: https://github.com/mariadb-corporation/mariadb-connector-j
+Building PrivateMOTD with another version of it: https://github.com/Blitical/private-motd

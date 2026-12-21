@@ -5,7 +5,7 @@ plugins {
 }
 
 dependencies {
-    // Velocity provides Adventure, netty, Gson and SnakeYAML, so this jar needs no relocation.
+    // Velocity provides Adventure, netty, Gson and SnakeYAML, so only the MariaDB driver is relocated.
     implementation(projects.adapterNetty) {
         exclude(group = "net.kyori")
     }
@@ -29,7 +29,9 @@ tasks {
         archiveBaseName = "PrivateMOTD-Velocity"
         archiveClassifier = ""
         destinationDirectory = rootProject.layout.buildDirectory.dir("libs")
-        exclude("META-INF/maven/**", "META-INF/versions/**", "module-info.class")
+        mergeServiceFiles()
+        relocate("org.mariadb", "dev.blitical.privateMOTD.libs.mariadb")
+        exclude("META-INF/maven/**", "META-INF/native-image/**", "META-INF/versions/**", "module-info.class")
     }
 
     assemble {

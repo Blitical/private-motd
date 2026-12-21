@@ -35,7 +35,8 @@ tasks {
         archiveClassifier = ""
         mergeServiceFiles()
         relocate("net.kyori", "dev.blitical.privateMOTD.libs.kyori")
-        exclude("META-INF/maven/**", "META-INF/versions/**", "module-info.class")
+        relocate("org.mariadb", "dev.blitical.privateMOTD.libs.mariadb")
+        exclude("META-INF/maven/**", "META-INF/native-image/**", "META-INF/versions/**", "module-info.class")
     }
 
     assemble {

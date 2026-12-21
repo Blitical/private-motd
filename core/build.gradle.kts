@@ -16,6 +16,9 @@ dependencies {
         exclude(group = "org.jetbrains")
     }
 
+    // Shaded and relocated too; proxies and old servers bundle no driver for MariaDB.
+    implementation(libs.mariadb.client)
+
     testImplementation(platform(libs.junit.bom))
     testImplementation(libs.junit.jupiter)
     testImplementation(libs.snakeyaml)
