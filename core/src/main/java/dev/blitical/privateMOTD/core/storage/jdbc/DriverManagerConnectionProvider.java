@@ -12,7 +12,6 @@
 package dev.blitical.privateMOTD.core.storage.jdbc;
 
 import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
 
 import java.io.File;
 import java.sql.Connection;
@@ -21,6 +20,7 @@ import java.sql.SQLException;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
+import java.util.Properties;
 
 /**
  * Opens connections through drivers the server already bundles, so the plugin ships none of its own.
@@ -31,17 +31,17 @@ public final class DriverManagerConnectionProvider implements ConnectionProvider
     // Connector/J 8+ renamed its driver; 1.8.8-era servers still bundle the 5.x name.
     private static final List<String> MYSQL_DRIVERS =
             Arrays.asList("com.mysql.cj.jdbc.Driver", "com.mysql.jdbc.Driver");
+    private static final int CONNECT_TIMEOUT_MILLIS = 5000;
+    private static final int READ_TIMEOUT_MILLIS = 10_000;
 
     private final @NotNull String url;
-    private final @Nullable String username;
-    private final @Nullable String password;
+    private final @NotNull Properties properties;
 
-    public DriverManagerConnectionProvider(@NotNull List<String> driverClassNames, @NotNull String url,
-            @Nullable String username, @Nullable String password) {
+    private DriverManagerConnectionProvider(@NotNull List<String> driverClassNames, @NotNull String url,
+            @NotNull Properties properties) {
         Objects.requireNonNull(driverClassNames, "driverClassNames");
         this.url = Objects.requireNonNull(url, "url");
-        this.username = username;
-        this.password = password;
+        this.properties = Objects.requireNonNull(properties, "properties");
 
         loadFirstAvailableDriver(driverClassNames);
     }
@@ -49,7 +49,7 @@ public final class DriverManagerConnectionProvider implements ConnectionProvider
     public static @NotNull DriverManagerConnectionProvider sqlite(@NotNull File databaseFile) {
         Objects.requireNonNull(databaseFile, "databaseFile");
         return new DriverManagerConnectionProvider(SQLITE_DRIVERS, "jdbc:sqlite:" + databaseFile.getAbsolutePath(),
-                null, null);
+                new Properties());
     }
 
     public static @NotNull DriverManagerConnectionProvider mysql(@NotNull String host, int port,
@@ -57,14 +57,18 @@ public final class DriverManagerConnectionProvider implements ConnectionProvider
         Objects.requireNonNull(host, "host");
         Objects.requireNonNull(database, "database");
         String url = "jdbc:mysql://" + host + ':' + port + '/' + database;
-        return new DriverManagerConnectionProvider(MYSQL_DRIVERS, url, username, password);
+        Properties properties = new Properties();
+        properties.setProperty("user", Objects.requireNonNull(username, "username"));
+        properties.setProperty("password", Objects.requireNonNull(password, "password"));
+        // Without these an unreachable database blocks startup and shutdown for as long as the system allows.
+        properties.setProperty("connectTimeout", String.valueOf(CONNECT_TIMEOUT_MILLIS));
+        properties.setProperty("socketTimeout", String.valueOf(READ_TIMEOUT_MILLIS));
+        return new DriverManagerConnectionProvider(MYSQL_DRIVERS, url, properties);
     }
 
     @Override
     public @NotNull Connection open() throws SQLException {
-        return username == null
-                ? DriverManager.getConnection(url)
-                : DriverManager.getConnection(url, username, password);
+        return DriverManager.getConnection(url, properties);
     }
 
     private static void loadFirstAvailableDriver(@NotNull List<String> driverClassNames) {

@@ -75,7 +75,11 @@ public final class PrivateMotdRuntime implements AutoCloseable {
             @NotNull Logger logger, @NotNull String pluginVersion, boolean sqliteAvailable, boolean hexColors) {
         Objects.requireNonNull(dataFolder, "dataFolder");
         Objects.requireNonNull(logger, "logger");
-        ExecutorService executor = Executors.newSingleThreadExecutor(task -> new Thread(task, "PrivateMOTD Storage"));
+        ExecutorService executor = Executors.newSingleThreadExecutor(task -> {
+            Thread thread = new Thread(task, "PrivateMOTD Storage");
+            thread.setDaemon(true);
+            return thread;
+        });
 
         ConfigurationManager configuration = new ConfigurationManager(
                 new ConfigurationLoader(dataFolder, reader, logger), logger);
@@ -130,6 +134,7 @@ public final class PrivateMotdRuntime implements AutoCloseable {
         storageExecutor.shutdown();
         try {
             if (!storageExecutor.awaitTermination(STORAGE_SHUTDOWN_SECONDS, TimeUnit.SECONDS)) {
+                storageExecutor.shutdownNow();
                 logger.warning("Pending storage writes were dropped on shutdown");
             }
         } catch (InterruptedException exception) {
