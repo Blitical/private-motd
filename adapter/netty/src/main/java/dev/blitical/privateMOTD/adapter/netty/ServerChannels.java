@@ -32,6 +32,8 @@ import java.util.Map;
  */
 final class ServerChannels {
 
+    private static final int MAX_LISTENERS = 32;
+
     private ServerChannels() {
     }
 
@@ -62,12 +64,16 @@ final class ServerChannels {
 
             List<Channel> channels = new ArrayList<>();
             synchronized (value) {
+                int examined = 0;
                 for (Object element : elements) {
+                    // Velocity lists its query listener among the others, so one mismatch does not end the search.
                     Channel channel = serverChannel(element);
-                    if (channel == null) {
+                    if (channel != null) {
+                        channels.add(channel);
+                    }
+                    if (++examined == MAX_LISTENERS) {
                         break;
                     }
-                    channels.add(channel);
                 }
             }
             if (!channels.isEmpty()) {

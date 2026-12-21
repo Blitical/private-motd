@@ -49,10 +49,13 @@ public final class NetworkLayer {
     }
 
     /**
+     * Filters every listening channel that is not filtered yet, so it can be called again whenever the server starts
+     * listening on another port.
+     *
      * @param minecraftServer the server's internal server object, which owns its listening channels
      * @return whether the listening channels were found; they may not be bound yet early in startup
      */
-    public boolean install(@NotNull Object minecraftServer) {
+    public synchronized boolean install(@NotNull Object minecraftServer) {
         Objects.requireNonNull(minecraftServer, "minecraftServer");
         List<Channel> channels = ServerChannels.find(minecraftServer);
         if (channels == null) {
@@ -60,9 +63,12 @@ public final class NetworkLayer {
         }
 
         active = true;
+        serverChannels.removeIf(channel -> !channel.isOpen());
         for (Channel channel : channels) {
-            channel.pipeline().addFirst(ACCEPT_HANDLER, acceptHandler);
-            serverChannels.add(channel);
+            if (!serverChannels.contains(channel)) {
+                channel.pipeline().addFirst(ACCEPT_HANDLER, acceptHandler);
+                serverChannels.add(channel);
+            }
         }
         return true;
     }
@@ -70,7 +76,7 @@ public final class NetworkLayer {
     /**
      * Stops filtering new connections. Connections already filtered let their traffic through from now on.
      */
-    public void uninstall() {
+    public synchronized void uninstall() {
         active = false;
         for (Channel channel : serverChannels) {
             try {

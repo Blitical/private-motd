@@ -73,7 +73,7 @@ public final class PrivateMOTDVelocity {
 
         NetworkLayer layer = new NetworkLayer(services, false);
         network = layer;
-        ProxyTasks.installNetwork(this, proxy, layer, logger);
+        proxy.getEventManager().register(this, new VelocityNetworkInstaller(proxy, layer, logger));
 
         logger.info("Running on " + platform + " with the \"" + services.configuration().activeProfile().name()
                 + "\" profile");
