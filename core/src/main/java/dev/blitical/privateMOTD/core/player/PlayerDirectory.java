@@ -207,7 +207,13 @@ public final class PlayerDirectory implements RecordSync.Records {
         if (previous != null && !nameKey(previous.name()).equals(key)) {
             idsByName.remove(nameKey(previous.name()), previous.id());
         }
-        idsByName.put(key, updated.id());
+        // Names can be reused after a rename; the player seen with it last is the one who has it now.
+        idsByName.merge(key, updated.id(), (currentId, candidateId) -> {
+            PlayerRecord current = players.get(currentId);
+            boolean outdated = current == null || !nameKey(current.name()).equals(key)
+                    || current.lastSeenMillis() <= updated.lastSeenMillis();
+            return outdated ? candidateId : currentId;
+        });
     }
 
     private static @NotNull String nameKey(@NotNull String name) {
