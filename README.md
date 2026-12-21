@@ -20,19 +20,19 @@ MOTD *(Message Of The Day)*.
 
 ## 👁️ Showcase
 
-Non-whitelisted players see:
+Untrusted players see:
 
-![Non-Whitelisted Player MOTD](./docs/assets/nonWhitelistedMOTD.png)
+![Untrusted Player MOTD](docs/assets/untrustedMOTD.png)
 
 When they try to join, they are stuck on:
 
-![Non-Whitelisted Player Joining Server](./docs/assets/nonWhitelistedConnection.png)
+![Untrusted Player Joining Server](docs/assets/untrustedConnection.png)
 
-However, whitelisted players see:
+However, trusted players see:
 
-![Whitelisted Player MOTD](./docs/assets/whitelistedMOTD.png)
+![Trusted Player MOTD](docs/assets/trustedMOTD.png)
 
-And whitelisted players can join flawlessly.
+And trusted players can join flawlessly.
 
 ## 👋 Getting Started
 
@@ -74,12 +74,12 @@ All commands need `privatemotd.admin` (operators by default). The alias is `/pmo
 | Spigot, Paper and forks 1.8.8 to 1.20.4, and Spigot 1.20.6+ | Everything: hover lines, version text and hidden counts come from the network layer |
 | Velocity 4.4                                                | Everything except the rules a proxy has no data for (see below)                     |
 
-If PrivateMOTD can not plugin itself into the server's networking, then the following may not work as expected:
+If PrivateMOTD can not plug itself into the server's networking, then the following may not work as expected:
 
 - Strangers may still get the `You are not whitelisted` message.
 - (Paper 1.21.6+) Ignored pings get closed, meaning a port scanner can see that something responded.
 - ⚠️ (Spigot & Paper 1.21.6-) **The API can NOT refuse the ping at all. Thus, untrusted pings get a reply with:**
-    - The `untrusted` MOTD and players inside the selected profile.
+  the`untrusted` MOTD and players inside the selected profile.
 
 Compatible with ViaVersion and ViaBackwards.
 
@@ -115,12 +115,12 @@ PrivateMOTD makes a server look switched off. It cannot make the port disappear.
 
 ## 🔨 Building
 
-```shell
-./gradlew build
-```
-
-Output jars are written to `build/libs/` and are built with JDK 25.
-The server jar runs on Java 8 and newer, and the Velocity jar on Java 21 and newer.
-Run a test server with `./gradlew runServer` (latest) or `./gradlew runServer-1.8.8`, and likewise for `1.12.2`,
-`1.16.5`, `1.20.6` and `1.21.11`.
-Run a test proxy with `./gradlew :adapter-velocity:runVelocity`.
+- Build with the `./gradlew build` task.
+- This outputs two files inside of `build/libs/`:
+    - `PrivateMOTD-1.0.0.jar` - The paper/bukkit plugin
+    - `PrivateMOTD-Velocity-1.0.0.jar` - The velocity plugin
+- You can test with:
+    - `./gradlew runServer` (latest)
+    - `./gradlew runServer-1.8.8` (version-specific)
+        - RunServer testable versions: `1.12.2`, `1.16.5`, `1.20.6`, `1.21.11`
+    - `./gradlew :adapter-velocity:runVelocity` runs a velocity test server
