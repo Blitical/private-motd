@@ -83,6 +83,13 @@ public final class PingResponse {
     }
 
     /**
+     * @return whether anything besides the MOTD differs from what the server would have sent
+     */
+    public boolean changesMoreThanMotd() {
+        return playersHidden || hover != null || version != null;
+    }
+
+    /**
      * @return the text shown in place of the player count, or {@code null} for the server's version
      */
     public @Nullable Component version() {

@@ -61,6 +61,11 @@ final class StatusRewriter {
      */
     @Nullable ByteBuf rewrite(@NotNull ByteBufAllocator allocator, @NotNull ByteBuf frame,
             @NotNull InetAddress address, @NotNull ConnectionInfo info) {
+        PingResponse planned = info.response();
+        if (planned != null && !planned.changesMoreThanMotd()) {
+            return null;
+        }
+
         JsonObject status;
         try {
             ByteBuf packet = ProtocolBuffers.readFrame(frame.duplicate(), Integer.MAX_VALUE);
@@ -79,8 +84,7 @@ final class StatusRewriter {
         JsonObject players = status.has("players") && status.get("players").isJsonObject()
                 ? status.getAsJsonObject("players")
                 : null;
-        PingRequest request = new PingRequest(address, info, intOrZero(players, "online"), intOrZero(players, "max"));
-        PingResponse response = planner.plan(request, false);
+        PingResponse response = planned == null ? plan(address, info, players) : planned;
         boolean hexColors = info.protocolVersion() >= FIRST_HEX_COLOR_PROTOCOL;
         boolean changed = applyPlayers(status, players, response, hexColors);
 
@@ -93,6 +97,15 @@ final class StatusRewriter {
             changed = true;
         }
         return changed ? encode(allocator, status.toString()) : null;
+    }
+
+    /**
+     * Plans the response of servers that answer without firing the ping event.
+     */
+    private @NotNull PingResponse plan(@NotNull InetAddress address, @NotNull ConnectionInfo info,
+            @Nullable JsonObject players) {
+        return planner.plan(new PingRequest(address, info, intOrZero(players, "online"), intOrZero(players, "max")),
+                false);
     }
 
     private boolean applyPlayers(@NotNull JsonObject status, @Nullable JsonObject players,

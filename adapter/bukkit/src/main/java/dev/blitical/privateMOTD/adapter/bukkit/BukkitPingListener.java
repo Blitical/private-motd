@@ -54,6 +54,9 @@ final class BukkitPingListener implements Listener {
                         event.getMaxPlayers())
                 : new PingRequest(event.getAddress(), info, event.getNumPlayers(), event.getMaxPlayers());
         PingResponse response = planner.plan(request, false);
+        if (info != null) {
+            info.respondWith(response);
+        }
 
         Component motd = response.motd();
         if (motd != null) {

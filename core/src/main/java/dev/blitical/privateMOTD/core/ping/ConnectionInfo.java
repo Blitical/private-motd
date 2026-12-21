@@ -25,6 +25,7 @@ public final class ConnectionInfo {
     private final @Nullable String hostname;
     private final int protocolVersion;
     private final @NotNull PingDecision decision;
+    private @Nullable PingResponse response;
 
     /**
      * @param hostname the hostname normalized by {@link Hostnames#normalize}
@@ -45,5 +46,19 @@ public final class ConnectionInfo {
 
     public @NotNull PingDecision decision() {
         return decision;
+    }
+
+    /**
+     * @return the response the ping event was given, or {@code null} when no event has fired for this connection
+     */
+    public @Nullable PingResponse response() {
+        return response;
+    }
+
+    /**
+     * Keeps the response for the network layer. Only call it on the connection's network thread.
+     */
+    public void respondWith(@NotNull PingResponse response) {
+        this.response = Objects.requireNonNull(response, "response");
     }
 }
