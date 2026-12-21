@@ -1,4 +1,4 @@
-# Private MOTD
+<h1><img src="docs/assets/icon.png" alt="icon" width="64" height="64" align="absmiddle"> Private MOTD</h1>
 
 Your server. Your hardware. **Your rules.**
 
@@ -33,6 +33,13 @@ However, whitelisted players see:
 ![Whitelisted Player MOTD](./docs/assets/whitelistedMOTD.png)
 
 And whitelisted players can join flawlessly.
+
+## 👋 Getting Started
+
+1. Install the plugin for your platform inside your `plugins/` folder and start the server.
+2. Choose who is trusted in `plugins/PrivateMOTD/config.yml`.
+3. Edit what trusted and untrusted players see in `plugins/PrivateMOTD/profiles/`.
+4. Run `/pmotd reload` to apply any changes.
 
 ## ❔ How trust works
 
