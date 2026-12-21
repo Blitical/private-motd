@@ -10,7 +10,8 @@ dependencies {
 
     testImplementation(platform(libs.junit.bom))
     testImplementation(libs.junit.jupiter)
-    testImplementation(libs.netty.legacy)
+    testImplementation(libs.netty.testing)
+    testImplementation(libs.snakeyaml)
     testRuntimeOnly(libs.junit.platform.launcher)
 }
 

@@ -14,6 +14,7 @@ package dev.blitical.privateMOTD.adapter.netty;
 import dev.blitical.privateMOTD.adapter.netty.protocol.Handshake;
 import dev.blitical.privateMOTD.adapter.netty.protocol.LoginStart;
 import dev.blitical.privateMOTD.adapter.netty.protocol.MalformedPacketException;
+import dev.blitical.privateMOTD.core.PrivateMotdServices;
 import dev.blitical.privateMOTD.core.config.settings.IgnoredConnectionSettings;
 import dev.blitical.privateMOTD.core.login.LoginFilter;
 import dev.blitical.privateMOTD.core.login.LoginRequest;
@@ -40,6 +41,8 @@ import java.util.Objects;
 final class ConnectionHandler extends ChannelDuplexHandler {
 
     private static final int LEGACY_PING = 0xFE;
+    private static final int LEGACY_PING_PAYLOAD = 0x01;
+    private static final int HANDSHAKE_PACKET_ID = 0x00;
     private static final int MAX_BUFFERED_BYTES = 128 * 1024;
 
     private enum State {
@@ -140,7 +143,7 @@ final class ConnectionHandler extends ChannelDuplexHandler {
         if (!buffer.isReadable()) {
             return;
         }
-        if (buffer.getUnsignedByte(buffer.readerIndex()) == LEGACY_PING) {
+        if (isLegacyPing(buffer)) {
             if (layer.services().pings().ignores(remoteAddress, null)) {
                 ignore(context, remoteAddress);
             } else {
@@ -153,12 +156,12 @@ final class ConnectionHandler extends ChannelDuplexHandler {
         try {
             handshake = Handshake.peek(buffer);
         } catch (MalformedPacketException exception) {
-            passThroughBuffered(context);
+            handleUnreadable(context, remoteAddress);
             return;
         }
         if (handshake == null) {
             if (buffer.readableBytes() > MAX_BUFFERED_BYTES) {
-                passThroughBuffered(context);
+                handleUnreadable(context, remoteAddress);
             }
             return;
         }
@@ -171,7 +174,7 @@ final class ConnectionHandler extends ChannelDuplexHandler {
             return;
         }
         if (handshake.nextState() != Handshake.STATUS) {
-            passThroughBuffered(context);
+            handleUnreadable(context, remoteAddress);
             return;
         }
         if (layer.services().pings().ignores(remoteAddress, handshakeInfo.hostname())) {
@@ -219,6 +222,21 @@ final class ConnectionHandler extends ChannelDuplexHandler {
             default:
                 ignore(context, remoteAddress);
                 break;
+        }
+    }
+
+    /**
+     * Handles data that is not a handshake. Servers may still make sense of it, such as by skipping an empty packet
+     * before a valid handshake, or answer with an error that gives them away, so only trusted addresses get through.
+     */
+    private void handleUnreadable(@NotNull ChannelHandlerContext context, @NotNull InetAddress remoteAddress) {
+        PrivateMotdServices services = layer.services();
+        boolean ignored = services.pings().ignores(remoteAddress, null)
+                || (services.logins().active() && !services.trust().evaluate(remoteAddress, null).trusted());
+        if (ignored) {
+            ignore(context, remoteAddress);
+        } else {
+            passThroughBuffered(context);
         }
     }
 
@@ -275,6 +293,18 @@ final class ConnectionHandler extends ChannelDuplexHandler {
         if (buffer != null) {
             buffer.release();
         }
+    }
+
+    /**
+     * Tells pings from before 1.7, which are FE, FE 01 or FE 01 FA, apart from handshakes whose length happens to
+     * start with the same byte, such as FE 01 00 for one of 254 bytes.
+     */
+    private static boolean isLegacyPing(@NotNull ByteBuf buffer) {
+        int start = buffer.readerIndex();
+        int available = buffer.readableBytes();
+        return buffer.getUnsignedByte(start) == LEGACY_PING
+                && (available < 2 || buffer.getUnsignedByte(start + 1) == LEGACY_PING_PAYLOAD)
+                && (available < 3 || buffer.getUnsignedByte(start + 2) != HANDSHAKE_PACKET_ID);
     }
 
     private static @Nullable InetAddress remoteAddress(@NotNull ChannelHandlerContext context) {

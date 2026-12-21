@@ -8,6 +8,8 @@ adventure = "4.26.1"
 # The netty and Gson bundled with 1.8.8: the oldest APIs the network layer has to run against.
 netty-legacy = "4.0.23.Final"
 gson-legacy = "2.2.4"
+# Tests only: the embedded channel of 4.0.23 cannot schedule tasks.
+netty-testing = "4.0.56.Final"
 junit = "5.14.5"
 snakeyaml = "2.7"
 run-paper = "3.2.0"
@@ -24,6 +26,7 @@ adventure-api = { module = "net.kyori:adventure-api" }
 adventure-minimessage = { module = "net.kyori:adventure-text-minimessage" }
 adventure-serializer-legacy = { module = "net.kyori:adventure-text-serializer-legacy" }
 netty-legacy = { module = "io.netty:netty-all", version.ref = "netty-legacy" }
+netty-testing = { module = "io.netty:netty-all", version.ref = "netty-testing" }
 gson-legacy = { module = "com.google.code.gson:gson", version.ref = "gson-legacy" }
 junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
 junit-jupiter = { module = "org.junit.jupiter:junit-jupiter" }
