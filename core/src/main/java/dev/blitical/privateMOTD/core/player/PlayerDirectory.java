@@ -19,6 +19,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -130,6 +131,13 @@ public final class PlayerDirectory implements RecordSync.Records {
         }
     }
 
+    public void addPlaytime(@NotNull Map<UUID, Long> secondsByPlayer) {
+        for (Map.Entry<UUID, Long> played : secondsByPlayer.entrySet()) {
+            apply(PlayerChange.played(played.getKey(), played.getValue()));
+        }
+        sync.requestSave();
+    }
+
     public void setPermissionTrusted(@NotNull UUID id, boolean trusted) {
         PlayerRecord record = players.get(id);
         if (record != null && record.permissionTrusted() != trusted) {
@@ -155,6 +163,14 @@ public final class PlayerDirectory implements RecordSync.Records {
      * @return whether the player is known, which joining makes them; changes to unknown players are dropped
      */
     private boolean change(@NotNull PlayerChange change) {
+        boolean known = apply(change);
+        if (known) {
+            sync.requestSave();
+        }
+        return known;
+    }
+
+    private boolean apply(@NotNull PlayerChange change) {
         UUID id = change.playerId();
         PlayerRecord previous = players.get(id);
         // Queued while the record is locked, so a refresh sees either both the change and its effect, or neither.
@@ -170,7 +186,6 @@ public final class PlayerDirectory implements RecordSync.Records {
         }
 
         index(previous, updated);
-        sync.requestSave();
         return true;
     }
 

@@ -63,6 +63,7 @@ public final class DriverManagerConnectionProvider implements ConnectionProvider
         // Without these an unreachable database blocks startup and shutdown for as long as the system allows.
         properties.setProperty("connectTimeout", String.valueOf(CONNECT_TIMEOUT_MILLIS));
         properties.setProperty("socketTimeout", String.valueOf(READ_TIMEOUT_MILLIS));
+        properties.setProperty("rewriteBatchedStatements", "true");
         return new DriverManagerConnectionProvider(MYSQL_DRIVERS, url, properties);
     }
 

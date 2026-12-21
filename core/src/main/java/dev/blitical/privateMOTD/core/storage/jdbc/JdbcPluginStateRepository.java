@@ -24,25 +24,30 @@ import java.sql.Statement;
 import java.util.Collections;
 import java.util.Objects;
 
-public final class JdbcPluginStateRepository implements PluginStateRepository {
+final class JdbcPluginStateRepository implements PluginStateRepository {
 
     private static final String TABLE = "privatemotd_state";
 
-    private final @NotNull ConnectionProvider connections;
+    private final @NotNull Database database;
     private final @NotNull String upsert;
 
-    public JdbcPluginStateRepository(@NotNull ConnectionProvider connections, @NotNull SqlDialect dialect) {
-        this.connections = Objects.requireNonNull(connections, "connections");
+    JdbcPluginStateRepository(@NotNull Database database, @NotNull SqlDialect dialect) {
+        this.database = Objects.requireNonNull(database, "database");
         this.upsert = Objects.requireNonNull(dialect, "dialect")
                 .upsert(TABLE, Collections.singletonList("name"), Collections.singletonList("value"));
     }
 
     @Override
     public void initialize() throws StorageException {
-        try (Connection connection = connections.open(); Statement statement = connection.createStatement()) {
-            statement.executeUpdate("CREATE TABLE IF NOT EXISTS " + TABLE + " ("
-                    + "name VARCHAR(64) NOT NULL PRIMARY KEY, "
-                    + "value VARCHAR(255) NOT NULL)");
+        try {
+            database.query(connection -> {
+                try (Statement statement = connection.createStatement()) {
+                    statement.executeUpdate("CREATE TABLE IF NOT EXISTS " + TABLE + " ("
+                            + "name VARCHAR(64) NOT NULL PRIMARY KEY, "
+                            + "value VARCHAR(255) NOT NULL)");
+                }
+                return null;
+            });
         } catch (SQLException exception) {
             throw new StorageException("Could not create the " + TABLE + " table", exception);
         }
@@ -50,13 +55,8 @@ public final class JdbcPluginStateRepository implements PluginStateRepository {
 
     @Override
     public @Nullable String get(@NotNull String name) throws StorageException {
-        try (Connection connection = connections.open();
-                PreparedStatement statement = connection.prepareStatement(
-                        "SELECT value FROM " + TABLE + " WHERE name = ?")) {
-            statement.setString(1, name);
-            try (ResultSet results = statement.executeQuery()) {
-                return results.next() ? results.getString("value") : null;
-            }
+        try {
+            return database.query(connection -> read(connection, name));
         } catch (SQLException exception) {
             throw new StorageException("Could not read the stored " + name, exception);
         }
@@ -64,13 +64,26 @@ public final class JdbcPluginStateRepository implements PluginStateRepository {
 
     @Override
     public void set(@NotNull String name, @NotNull String value) throws StorageException {
-        try (Connection connection = connections.open();
-                PreparedStatement statement = connection.prepareStatement(upsert)) {
-            statement.setString(1, name);
-            statement.setString(2, value);
-            statement.executeUpdate();
+        try {
+            database.update(connection -> {
+                try (PreparedStatement statement = connection.prepareStatement(upsert)) {
+                    statement.setString(1, name);
+                    statement.setString(2, value);
+                    statement.executeUpdate();
+                }
+            });
         } catch (SQLException exception) {
             throw new StorageException("Could not store " + name, exception);
+        }
+    }
+
+    private static @Nullable String read(@NotNull Connection connection, @NotNull String name) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(
+                "SELECT value FROM " + TABLE + " WHERE name = ?")) {
+            statement.setString(1, name);
+            try (ResultSet results = statement.executeQuery()) {
+                return results.next() ? results.getString("value") : null;
+            }
         }
     }
 }

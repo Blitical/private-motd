@@ -28,6 +28,7 @@ public final class JdbcStorage implements Storage {
 
     private final @NotNull String name;
     private final boolean shared;
+    private final @NotNull Database database;
     private final @NotNull KnownAddressRepository knownAddresses;
     private final @NotNull PluginStateRepository pluginState;
     private final @NotNull PlayerRepository players;
@@ -36,9 +37,10 @@ public final class JdbcStorage implements Storage {
             @NotNull SqlDialect dialect) {
         this.name = name;
         this.shared = shared;
-        this.knownAddresses = new JdbcKnownAddressRepository(connections, dialect);
-        this.pluginState = new JdbcPluginStateRepository(connections, dialect);
-        this.players = new JdbcPlayerRepository(connections, dialect);
+        this.database = new Database(connections);
+        this.knownAddresses = new JdbcKnownAddressRepository(database, dialect);
+        this.pluginState = new JdbcPluginStateRepository(database, dialect);
+        this.players = new JdbcPlayerRepository(database, dialect);
     }
 
     /**
@@ -91,5 +93,10 @@ public final class JdbcStorage implements Storage {
     @Override
     public @NotNull PlayerRepository players() {
         return players;
+    }
+
+    @Override
+    public void close() {
+        database.close();
     }
 }

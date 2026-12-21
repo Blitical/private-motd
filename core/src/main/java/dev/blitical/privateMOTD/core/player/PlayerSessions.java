@@ -16,6 +16,8 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.net.InetAddress;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -68,15 +70,19 @@ public final class PlayerSessions {
      */
     public void flushPlaytime() {
         long now = clock.getAsLong();
+        Map<UUID, Long> secondsByPlayer = new HashMap<>();
         for (UUID playerId : sessionStarts.keySet()) {
             sessionStarts.computeIfPresent(playerId, (ignored, start) -> {
                 long seconds = elapsedSeconds(start, now);
                 if (seconds <= 0) {
                     return start;
                 }
-                players.addPlaytime(playerId, seconds);
+                secondsByPlayer.put(playerId, seconds);
                 return start + TimeUnit.SECONDS.toMillis(seconds);
             });
+        }
+        if (!secondsByPlayer.isEmpty()) {
+            players.addPlaytime(secondsByPlayer);
         }
     }
 

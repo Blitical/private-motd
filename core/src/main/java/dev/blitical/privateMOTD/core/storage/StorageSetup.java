@@ -42,9 +42,7 @@ public final class StorageSetup {
         boolean wantsSqlite = settings.type() == StorageType.SQLITE;
         if (!wantsSqlite || sqliteAvailable) {
             try {
-                Storage storage = JdbcStorage.create(settings, dataFolder);
-                storage.initialize();
-                return storage;
+                return initialized(JdbcStorage.create(settings, dataFolder));
             } catch (IllegalStateException | StorageException exception) {
                 logger.log(Level.SEVERE, "Could not use " + settings.type() + " storage", exception);
             }
@@ -52,8 +50,7 @@ public final class StorageSetup {
 
         if (!wantsSqlite && sqliteAvailable) {
             try {
-                Storage storage = JdbcStorage.sqlite(dataFolder);
-                storage.initialize();
+                Storage storage = initialized(JdbcStorage.sqlite(dataFolder));
                 logger.warning("Using SQLite storage instead");
                 return storage;
             } catch (IllegalStateException | StorageException exception) {
@@ -71,5 +68,15 @@ public final class StorageSetup {
             logger.log(Level.SEVERE, "Could not set up file storage either; nothing will be saved", exception);
         }
         return storage;
+    }
+
+    private static @NotNull Storage initialized(@NotNull Storage storage) throws StorageException {
+        try {
+            storage.initialize();
+            return storage;
+        } catch (StorageException exception) {
+            storage.close();
+            throw exception;
+        }
     }
 }
