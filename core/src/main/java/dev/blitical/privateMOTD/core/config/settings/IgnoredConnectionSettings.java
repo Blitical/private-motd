@@ -38,7 +38,7 @@ public final class IgnoredConnectionSettings {
     static @NotNull IgnoredConnectionSettings read(@NotNull ConfigNode node) throws ConfigException {
         node.warnUnknownKeys("timeout_seconds", "max_per_address", "max_total");
 
-        int maxPerAddress = node.integer("max_per_address", 4, 1, 1000);
+        int maxPerAddress = node.integer("max_per_address", 16, 1, 1000);
         int maxTotal = node.integer("max_total", 256, 1, 100_000);
         if (maxPerAddress > maxTotal) {
             node.warn("max_per_address", "is higher than max_total, so max_total is the real limit");

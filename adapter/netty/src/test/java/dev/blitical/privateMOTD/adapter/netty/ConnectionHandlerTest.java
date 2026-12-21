@@ -69,6 +69,13 @@ class ConnectionHandlerTest {
     }
 
     @Test
+    void clientsThatLeaveFreeTheirSlot() {
+        for (int ping = 0; ping < 50; ping++) {
+            assertIgnored(STATUS_HANDSHAKE);
+        }
+    }
+
+    @Test
     void trustedAddressesReachTheServer() {
         assertNotNull(send(TRUSTED, STATUS_HANDSHAKE).readInbound());
         assertNotNull(send(TRUSTED, new byte[] {2, 9, 9}).readInbound());

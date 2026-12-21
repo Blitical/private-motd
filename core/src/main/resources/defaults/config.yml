@@ -105,8 +105,9 @@ network:
     # How many seconds each ignored connection is held before it is closed (1 to 300).
     timeout_seconds: 30
 
-    # The most ignored connections held at once from a single address (1 to 1000).
-    max_per_address: 4
+    # The most ignored connections held at once from a single address, or from a single /64 network
+    # for IPv6 (1 to 1000).
+    max_per_address: 16
 
     # The most ignored connections held at once in total (1 to 100000).
     max_total: 256

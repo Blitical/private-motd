@@ -15,60 +15,44 @@ import dev.blitical.privateMOTD.core.config.settings.IgnoredConnectionSettings;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelPipeline;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.net.InetAddress;
+import java.nio.ByteBuffer;
+import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
+import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * Holds ignored connections open without a reply, so the server looks switched off, and counts them so a flood
- * cannot hold more than the configured limits.
+ * Keeps ignored connections open without a reply, within limits so a flood of them cannot tie up the server.
  */
 final class IgnoredConnections {
 
     // Bukkit servers and Velocity name their read timeout handlers differently.
     private static final String[] SERVER_TIMEOUT_HANDLERS = {"timeout", "read-timeout"};
+    // A single IPv6 customer usually gets a whole /64, so its addresses count as one.
+    private static final int CLIENT_ADDRESS_BYTES = 8;
 
-    private final @NotNull ConcurrentMap<InetAddress, Integer> perAddress = new ConcurrentHashMap<>();
+    private final @NotNull ConcurrentMap<ByteBuffer, Integer> perClient = new ConcurrentHashMap<>();
     private final @NotNull AtomicInteger total = new AtomicInteger();
 
     /**
-     * Stops reading from the connection and closes it after the timeout, or straight away when a limit is reached.
-     *
-     * @return whether the connection is held; when {@code true}, {@link #release} must follow once it closes
+     * @return a slot to release once the connection closes, or {@code null} when a limit is reached
      */
-    boolean hold(@NotNull ChannelHandlerContext context, @NotNull InetAddress address,
-            @NotNull IgnoredConnectionSettings limits) {
-        if (!tryAcquire(address, limits.maxPerAddress(), limits.maxTotal())) {
-            context.close();
-            return false;
-        }
-
-        context.channel().config().setAutoRead(false);
-        removeServerTimeout(context.pipeline());
-        context.executor().schedule(() -> {
-            context.close();
-        }, limits.timeoutSeconds(), TimeUnit.SECONDS);
-        return true;
-    }
-
-    void release(@NotNull InetAddress address) {
-        perAddress.computeIfPresent(address, (ignored, count) -> count <= 1 ? null : count - 1);
-        total.decrementAndGet();
-    }
-
-    private boolean tryAcquire(@NotNull InetAddress address, int maxPerAddress, int maxTotal) {
-        if (total.incrementAndGet() > maxTotal) {
+    @Nullable Slot acquire(@NotNull InetAddress address, @NotNull IgnoredConnectionSettings limits) {
+        if (total.incrementAndGet() > limits.maxTotal()) {
             total.decrementAndGet();
-            return false;
+            return null;
         }
 
+        ByteBuffer client = client(address);
         boolean[] acquired = new boolean[1];
-        perAddress.compute(address, (ignored, count) -> {
+        perClient.compute(client, (ignored, count) -> {
             int current = count == null ? 0 : count;
-            if (current >= maxPerAddress) {
+            if (current >= limits.maxPerAddress()) {
                 return count;
             }
             acquired[0] = true;
@@ -76,8 +60,14 @@ final class IgnoredConnections {
         });
         if (!acquired[0]) {
             total.decrementAndGet();
+            return null;
         }
-        return acquired[0];
+        return new Slot(client);
+    }
+
+    private static @NotNull ByteBuffer client(@NotNull InetAddress address) {
+        byte[] bytes = address.getAddress();
+        return ByteBuffer.wrap(bytes, 0, Math.min(bytes.length, CLIENT_ADDRESS_BYTES));
     }
 
     private static void removeServerTimeout(@NotNull ChannelPipeline pipeline) {
@@ -86,6 +76,46 @@ final class IgnoredConnections {
             if (pipeline.get(name) != null) {
                 pipeline.remove(name);
             }
+        }
+    }
+
+    /**
+     * One held connection. Only used on that connection's event loop.
+     */
+    final class Slot {
+
+        private final @NotNull ByteBuffer client;
+        private @Nullable Future<?> timeout;
+        private boolean released;
+
+        private Slot(@NotNull ByteBuffer client) {
+            this.client = Objects.requireNonNull(client, "client");
+        }
+
+        /**
+         * Holds the connection until the client leaves or the timeout passes. Reading continues, as a channel that
+         * does not read never notices that the client left.
+         */
+        void hold(@NotNull ChannelHandlerContext context, int timeoutSeconds) {
+            context.channel().config().setAutoRead(true);
+            removeServerTimeout(context.pipeline());
+            timeout = context.executor().schedule(() -> {
+                context.close();
+            }, timeoutSeconds, TimeUnit.SECONDS);
+        }
+
+        void release() {
+            if (released) {
+                return;
+            }
+            released = true;
+
+            Future<?> currentTimeout = timeout;
+            if (currentTimeout != null) {
+                currentTimeout.cancel(false);
+            }
+            perClient.computeIfPresent(client, (ignored, count) -> count <= 1 ? null : count - 1);
+            total.decrementAndGet();
         }
     }
 }

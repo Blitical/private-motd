@@ -57,7 +57,7 @@ final class ConnectionHandler extends ChannelDuplexHandler {
     private @Nullable ByteBuf buffered;
     private @Nullable InetAddress address;
     private @Nullable ConnectionInfo info;
-    private boolean holdingIgnoredSlot;
+    private @Nullable IgnoredConnections.Slot slot;
 
     ConnectionHandler(@NotNull NetworkLayer layer) {
         this.layer = Objects.requireNonNull(layer, "layer");
@@ -119,17 +119,14 @@ final class ConnectionHandler extends ChannelDuplexHandler {
     @Override
     public void channelInactive(@NotNull ChannelHandlerContext context) throws Exception {
         releaseBuffer();
-        InetAddress currentAddress = address;
-        if (holdingIgnoredSlot && currentAddress != null) {
-            holdingIgnoredSlot = false;
-            layer.ignoredConnections().release(currentAddress);
-        }
+        releaseSlot();
         super.channelInactive(context);
     }
 
     @Override
     public void handlerRemoved(@NotNull ChannelHandlerContext context) {
         releaseBuffer();
+        releaseSlot();
     }
 
     private void inspect(@NotNull ChannelHandlerContext context, @NotNull ByteBuf buffer) {
@@ -271,7 +268,13 @@ final class ConnectionHandler extends ChannelDuplexHandler {
         state = State.IGNORED;
         IgnoredConnectionSettings limits = layer.services().configuration().settings().network()
                 .ignoredConnections();
-        holdingIgnoredSlot = layer.ignoredConnections().hold(context, remoteAddress, limits);
+        IgnoredConnections.Slot acquired = layer.ignoredConnections().acquire(remoteAddress, limits);
+        slot = acquired;
+        if (acquired == null) {
+            context.close();
+        } else {
+            acquired.hold(context, limits.timeoutSeconds());
+        }
     }
 
     private void passThroughBuffered(@NotNull ChannelHandlerContext context) {
@@ -284,6 +287,14 @@ final class ConnectionHandler extends ChannelDuplexHandler {
         context.pipeline().remove(this);
         if (message != null) {
             context.fireChannelRead(message);
+        }
+    }
+
+    private void releaseSlot() {
+        IgnoredConnections.Slot currentSlot = slot;
+        slot = null;
+        if (currentSlot != null) {
+            currentSlot.release();
         }
     }
 
