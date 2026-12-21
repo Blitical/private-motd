@@ -16,7 +16,7 @@ import dev.blitical.privateMOTD.core.config.ConfigNode;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * Mojang username lookups for whitelisted players who renamed: the {@code network.username_lookup} section.
+ * Online username lookups for whitelisted players who renamed: the {@code network.username_lookup} section.
  */
 public final class UsernameLookupSettings {
 

@@ -22,6 +22,11 @@ import java.util.concurrent.CompletableFuture;
 public interface UsernameLookup {
 
     /**
+     * How long a login waits for its lookup. Answers after that only help later logins.
+     */
+    long DEADLINE_SECONDS = 5;
+
+    /**
      * @return whether lookups are turned on in the config
      */
     boolean enabled();

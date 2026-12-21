@@ -112,13 +112,14 @@ network:
     # The most ignored connections held at once in total (1 to 100000).
     max_total: 256
 
-  # Look up unknown usernames with Mojang to recognize whitelisted players who changed their name.
+  # Look up unknown usernames online to recognize whitelisted players who changed their name.
   # Only needed for 1.8-1.18 clients joining from a new address after a rename: newer clients send
-  # their UUID, which never changes. Lookups are refused while Mojang cannot be reached.
+  # their UUID, which never changes. This sends the username to Mojang, and to playerdb.co when
+  # Mojang does not answer. Logins without an answer within 5 seconds are ignored.
   username_lookup:
     enabled: false
 
-    # The most lookups sent to Mojang per minute (1 to 60). Mojang rate-limits these requests,
+    # The most lookups sent per minute (1 to 60). Mojang and playerdb.co rate-limit these requests,
     # so random usernames from scanners must not be able to use up the allowance.
     max_per_minute: 20
 

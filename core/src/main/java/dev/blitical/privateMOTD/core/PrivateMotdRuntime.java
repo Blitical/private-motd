@@ -18,7 +18,7 @@ import dev.blitical.privateMOTD.core.config.ConfigurationLoader;
 import dev.blitical.privateMOTD.core.config.ConfigurationManager;
 import dev.blitical.privateMOTD.core.config.ProfileSelector;
 import dev.blitical.privateMOTD.core.login.LoginFilter;
-import dev.blitical.privateMOTD.core.login.MojangUsernameLookup;
+import dev.blitical.privateMOTD.core.login.lookup.OnlineUsernameLookup;
 import dev.blitical.privateMOTD.core.message.MessageFormatter;
 import dev.blitical.privateMOTD.core.ping.PingPlanner;
 import dev.blitical.privateMOTD.core.player.PlayerDirectory;
@@ -57,12 +57,12 @@ public final class PrivateMotdRuntime implements AutoCloseable {
     private final @NotNull Logger logger;
     private final @NotNull ExecutorService storageExecutor;
     private final @NotNull Storage storage;
-    private final @NotNull MojangUsernameLookup usernameLookup;
+    private final @NotNull OnlineUsernameLookup usernameLookup;
     private final @NotNull PrivateMotdServices services;
     private final @NotNull PlayerSessions sessions;
 
     private PrivateMotdRuntime(@NotNull Logger logger, @NotNull ExecutorService storageExecutor,
-            @NotNull Storage storage, @NotNull MojangUsernameLookup usernameLookup,
+            @NotNull Storage storage, @NotNull OnlineUsernameLookup usernameLookup,
             @NotNull PrivateMotdServices services, @NotNull PlayerSessions sessions) {
         this.logger = logger;
         this.storageExecutor = storageExecutor;
@@ -109,7 +109,7 @@ public final class PrivateMotdRuntime implements AutoCloseable {
         TrustEvaluator trust = new TrustEvaluator(configuration, players, knownAddresses, serverAccess, CLOCK);
         TextRenderer renderer = new TextRenderer(hexColors);
         ProfileSchedule schedule = new ProfileSchedule(configuration, serverAccess, CLOCK);
-        MojangUsernameLookup lookup = new MojangUsernameLookup(configuration, pluginVersion, logger, CLOCK);
+        OnlineUsernameLookup lookup = new OnlineUsernameLookup(configuration, pluginVersion, logger, CLOCK);
         PrivateMotdServices services = PrivateMotdServices.builder()
                 .configuration(configuration)
                 .profiles(profiles)

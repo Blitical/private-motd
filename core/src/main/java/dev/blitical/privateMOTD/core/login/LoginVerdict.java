@@ -21,7 +21,7 @@ public enum LoginVerdict {
      */
     IGNORE,
     /**
-     * The username is unknown: look it up with Mojang, then decide with {@link LoginFilter#decideAfterLookup}.
+     * The username is unknown: look it up, then decide with {@link LoginFilter#decideAfterLookup}.
      */
     LOOKUP
 }

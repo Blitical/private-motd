@@ -19,6 +19,7 @@ import dev.blitical.privateMOTD.core.config.settings.IgnoredConnectionSettings;
 import dev.blitical.privateMOTD.core.login.LoginFilter;
 import dev.blitical.privateMOTD.core.login.LoginRequest;
 import dev.blitical.privateMOTD.core.login.LoginVerdict;
+import dev.blitical.privateMOTD.core.login.UsernameLookup;
 import dev.blitical.privateMOTD.core.ping.ConnectionInfo;
 import dev.blitical.privateMOTD.core.ping.Hostnames;
 import dev.blitical.privateMOTD.core.ping.PingDecision;
@@ -34,6 +35,8 @@ import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.SocketAddress;
 import java.util.Objects;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Reads the start of one connection before the server does and decides what happens to it. Every method runs on
@@ -215,7 +218,7 @@ final class ConnectionHandler extends ChannelDuplexHandler {
                 passThroughBuffered(context);
                 break;
             case LOOKUP:
-                awaitUsernameLookup(context, logins, login.name());
+                awaitUsernameLookup(context, logins, remoteAddress, login.name());
                 break;
             default:
                 ignore(context, remoteAddress);
@@ -239,15 +242,24 @@ final class ConnectionHandler extends ChannelDuplexHandler {
     }
 
     /**
-     * Pauses the connection while Mojang is asked who owns the username, then lets it through or ignores it.
+     * Pauses the connection while the owner of the username is looked up, then lets it through or ignores it. It
+     * counts as ignored meanwhile, so strangers cannot pile up connections that wait.
      */
     private void awaitUsernameLookup(@NotNull ChannelHandlerContext context, @NotNull LoginFilter logins,
-            @NotNull String name) {
+            @NotNull InetAddress remoteAddress, @NotNull String name) {
+        if (!acquireSlot(context, remoteAddress)) {
+            return;
+        }
         state = State.USERNAME_LOOKUP;
         context.channel().config().setAutoRead(false);
+        Future<?> deadline = context.executor().schedule(() -> {
+            if (state == State.USERNAME_LOOKUP) {
+                ignore(context, remoteAddress);
+            }
+        }, UsernameLookup.DEADLINE_SECONDS, TimeUnit.SECONDS);
         logins.usernameLookup().lookup(name).thenAccept(playerId -> context.executor().execute(() -> {
-            InetAddress remoteAddress = address;
-            if (state != State.USERNAME_LOOKUP || remoteAddress == null || !context.channel().isActive()) {
+            deadline.cancel(false);
+            if (state != State.USERNAME_LOOKUP || !context.channel().isActive()) {
                 return;
             }
             if (logins.decideAfterLookup(playerId) == LoginVerdict.ALLOW) {
@@ -267,15 +279,31 @@ final class ConnectionHandler extends ChannelDuplexHandler {
     private void ignore(@NotNull ChannelHandlerContext context, @NotNull InetAddress remoteAddress) {
         releaseBuffer();
         state = State.IGNORED;
-        IgnoredConnectionSettings limits = layer.services().configuration().settings().network()
-                .ignoredConnections();
-        IgnoredConnections.Slot acquired = layer.ignoredConnections().acquire(remoteAddress, limits);
-        slot = acquired;
-        if (acquired == null) {
-            context.close();
-        } else {
-            acquired.hold(context, limits.timeoutSeconds());
+        if (slot == null && !acquireSlot(context, remoteAddress)) {
+            return;
         }
+        IgnoredConnections.Slot currentSlot = slot;
+        if (currentSlot != null) {
+            currentSlot.hold(context, ignoredConnectionLimits().timeoutSeconds());
+        }
+    }
+
+    /**
+     * @return whether the limits allow another silent connection; when not, it is closed
+     */
+    private boolean acquireSlot(@NotNull ChannelHandlerContext context, @NotNull InetAddress remoteAddress) {
+        slot = layer.ignoredConnections().acquire(remoteAddress, ignoredConnectionLimits());
+        if (slot != null) {
+            return true;
+        }
+        releaseBuffer();
+        state = State.IGNORED;
+        context.close();
+        return false;
+    }
+
+    private @NotNull IgnoredConnectionSettings ignoredConnectionLimits() {
+        return layer.services().configuration().settings().network().ignoredConnections();
     }
 
     private void passThroughBuffered(@NotNull ChannelHandlerContext context) {
