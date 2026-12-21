@@ -1,9 +1,9 @@
-# PrivateMOTD
+# Private MOTD
 
 Your server. Your hardware. **Your rules.**
 
-Block port scanners, non-whitelisted players, and "specific enforcement requests" from viewing your server's MOTD *(
-Message Of The Day)*.
+Block port scanners, non-whitelisted players, and "specific enforcement requests" from viewing your server's
+MOTD *(Message Of The Day)*.
 
 ## ✨Features
 
@@ -14,9 +14,25 @@ Message Of The Day)*.
   Trust specific players through server whitelists, operators, permissions, and more.
 - **Trust by address or hostname:** Such as your home network or a secret `XYZ.play.example.com` address.
 - **Profiles:** Switch everything at once, such as `default` and `maintenance`, with a command or on a schedule.
-- **MOTDs** Customize MOTDs with weighted random picks, `<online>`/`<max>`, and conditions on time, day, date and player
-  count.
-- **Player count and hover** can be hidden (`???`) or replaced, and the version text can read "Maintenance".
+- **MOTDs:** Customize MOTDs with weighted random picks, `<online>`/`<max>`, and conditions on time, day, date and
+  player counts.
+- **Player count and hover** can be hidden or replaced, and the version text can read "Maintenance".
+
+## 👁️ Showcase
+
+Non-whitelisted players see:
+
+![Non-Whitelisted Player MOTD](./docs/assets/nonWhitelistedMOTD.png)
+
+When they try to join, they are stuck on:
+
+![Non-Whitelisted Player Joining Server](./docs/assets/nonWhitelistedConnection.png)
+
+However, whitelisted players see:
+
+![Whitelisted Player MOTD](./docs/assets/whitelistedMOTD.png)
+
+And whitelisted players can join flawlessly.
 
 ## ❔ How trust works
 
@@ -76,19 +92,19 @@ expected:
 
 PrivateMOTD makes a server look switched off. It cannot make the port disappear. Be aware of these limits:
 
-- **The TCP port still accepts connections.** A scanner can see that something is listening, just not that it is
+- **The TCP port still accepts connections:** A scanner can see that something is listening, just not that it is
   Minecraft. Use a firewall if the port itself must be hidden.
-- **Query and RCON are separate.** Turn off `enable-query` in `server.properties`, and keep RCON firewalled.
-- **Backend servers behind a proxy.** Every connection comes from the proxy's address, so PrivateMOTD on a backend
+- **Query and RCON are separate:** Turn off `enable-query` in `server.properties`, and keep RCON firewalled.
+- **Backend servers behind a proxy:** Every connection comes from the proxy's address, so PrivateMOTD on a backend
   server cannot tell players apart. Install it on the Velocity proxy instead. BungeeCord and the HAProxy PROXY
   protocol are not supported.
-- **Login Start is unauthenticated.** A stranger who knows the name or UUID of a whitelisted player gets as far as
+- **Login Start is unauthenticated:** A stranger who knows the name or UUID of a whitelisted player gets as far as
   the authentication step, where the server answers. They still cannot join.
-- **New addresses start untrusted.** A trusted player on a new network sees nothing until they join once, unless
+- **New addresses start untrusted:** A trusted player on a new network sees nothing until they join once, unless
   `trust.hostnames` or `trust.addresses` covers them. Joining works, because login filtering only ignores players who
   are not whitelisted.
-- **Bedrock players** through Geyser are not covered.
-- **Past responses.** Server lists and scanners may have stored your MOTD before PrivateMOTD was installed.
+- **Bedrock players:** through Geyser are not covered.
+- **Past responses:** Server lists and scanners may have stored your MOTD before PrivateMOTD was installed.
 
 ## 🔨 Building
 
